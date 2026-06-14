@@ -1,0 +1,1590 @@
+<!doctype html>
+<html lang="id" class="dark">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#020617"/>
+<title>Shopee Automation Dashboard — Pena Digital Store</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+/* ===== CUSTOM MATRIX STYLES ===== */
+.matrix-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+.matrix-table th, .matrix-table td { border-right: 1px solid #1e293b; border-bottom: 1px solid #1e293b; padding: 0; height: 46px; min-width: 140px; background: #0f172a; }
+.matrix-table thead th { position: sticky; top: 0; z-index: 10; background: #0b1220; font-weight: 600; color: #e2e8f0; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; }
+.matrix-table tbody td.col-row, .matrix-table thead th.col-corner { position: sticky; left: 0; z-index: 20; background: #0b1220; }
+.matrix-table tbody td.col-row { padding: 8px 12px; font-weight: 600; color: #e2e8f0; font-size: 12px; }
+.matrix-cell { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; height: 100%; cursor: pointer; transition: .15s; padding: 0 10px; user-select: none; }
+.matrix-cell.is-empty { cursor: not-allowed; opacity: 0.3; }
+.matrix-cell.is-active:hover { background: rgba(99, 102, 241, 0.1); }
+.matrix-cell.is-checked { background: rgba(99, 102, 241, 0.25); }
+.chk-box { width: 18px; height: 18px; border-radius: 5px; border: 1px solid #334155; background: #0b1220; display: flex; align-items: center; justify-content: center; transition: .15s; }
+.matrix-cell.is-checked .chk-box { background: #6366f1; border-color: #6366f1; color: white; }
+
+/* ===== DASHBOARD STYLES ===== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box}
+:root{--accent:99 102 241;--accent-v:139 92 246;--ok:34 197 94;--warn:234 179 8;--err:239 68 68}
+html{font-family:'Inter',system-ui,sans-serif;scroll-behavior:smooth}
+body{background:#020617;color:#cbd5e1;min-height:100dvh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#1e293b;border-radius:99px}
+.glass{background:rgba(15,23,42,.75);border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.stat-card{position:relative;border-radius:16px;overflow:hidden;background:#0b1121;border:1px solid #1e293b;transition:border-color .2s,transform .15s}
+.stat-card:hover{border-color:rgba(var(--accent),.4);transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;inset:0;opacity:0;background:radial-gradient(400px at 50% 0%,rgba(var(--accent),.08),transparent 70%);transition:opacity .3s;pointer-events:none}
+.stat-card:hover::before{opacity:1}
+.accent-text{color:rgb(var(--accent))}
+.accent-bg{background:rgb(var(--accent))}
+.accent-bg-10{background:rgba(var(--accent),.10)}
+.accent-border{border-color:rgba(var(--accent),.35)}
+.main-tab{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;color:#64748b;cursor:pointer;transition:.15s;border:1px solid transparent;background:transparent;white-space:nowrap}
+.main-tab:hover{color:#e2e8f0;background:rgba(255,255,255,.04)}
+.main-tab.active{color:rgb(var(--accent));background:rgba(var(--accent),.12);border-color:rgba(var(--accent),.25)}
+.data-table{width:100%;border-collapse:collapse}
+.data-table thead th{background:#0b1121;color:#64748b;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:10px 14px;text-align:left;white-space:nowrap;border-bottom:1px solid #1e293b;position:sticky;top:0;z-index:2}
+.data-table tbody tr{border-bottom:1px solid #0f172a;transition:background .1s}
+.data-table tbody tr:hover{background:rgba(99,102,241,.04)}
+.data-table tbody td{padding:10px 14px;font-size:12.5px;vertical-align:top}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge-green{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.badge-yellow{background:rgba(234,179,8,.12);color:#facc15;border:1px solid rgba(234,179,8,.2)}
+.badge-red{background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+.badge-purple{background:rgba(139,92,246,.12);color:#c084fc;border:1px solid rgba(139,92,246,.2)}
+.badge-blue{background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.2)}
+.filter-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid #1e293b;background:transparent;color:#64748b;cursor:pointer;transition:.15s;white-space:nowrap}
+.filter-pill:hover{border-color:rgba(var(--accent),.4);color:#e2e8f0}
+.filter-pill.active{background:rgba(var(--accent),.15);border-color:rgba(var(--accent),.5);color:rgb(var(--accent))}
+.date-pill{display:inline-flex;align-items:center;padding:5px 12px;border-radius:8px;font-size:11.5px;font-weight:600;border:1px solid #1e293b;background:transparent;color:#64748b;cursor:pointer;transition:.15s;white-space:nowrap}
+.date-pill:hover{border-color:rgba(var(--accent),.4);color:#e2e8f0}
+.date-pill.active{background:rgba(var(--accent),.15);border-color:rgba(var(--accent),.5);color:rgb(var(--accent))}
+.modal-backdrop{background:rgba(2,6,23,.82);backdrop-filter:blur(4px)}
+.modal-sheet{box-shadow:0 25px 80px rgba(0,0,0,.6);position:relative;z-index:1;pointer-events:auto}
+.mono{font-family:'JetBrains Mono',monospace}
+.live-dot{width:8px;height:8px;border-radius:50%;background:rgb(var(--ok));animation:livePulse 2s infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.skeleton{background:linear-gradient(90deg,#0f172a 25%,#1e293b 50%,#0f172a 75%);background-size:200% 100%;border-radius:6px;animation:shimmer 1.4s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.fade-in{animation:fadeIn .22s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.mini-bar{height:4px;border-radius:2px;background:rgba(var(--accent),.15);overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:2px;background:rgb(var(--accent));transition:width .5s ease}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{min-width:220px;max-width:340px;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1}}
+.toast-ok{background:#052e16;border:1px solid #166534;color:#4ade80}
+.toast-warn{background:#422006;border:1px solid #854d0e;color:#fbbf24}
+.toast-err{background:#450a0a;border:1px solid #991b1b;color:#f87171}
+.toast-info{background:#0f172a;border:1px solid #334155;color:#94a3b8}
+.table-wrapper{overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 400px);min-height:260px}
+.rank-card{background:#0b1121;border:1px solid #1e293b;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px;transition:border-color .15s}
+.rank-card:hover{border-color:rgba(var(--accent),.3)}
+.override-btn{opacity:0;transition:opacity .15s}
+.data-table tbody tr:hover .override-btn{opacity:1}
+.timeline-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 6px;border-radius:5px;font-weight:600}
+input[type=date]{color-scheme:dark}
+.sec-heading{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:10px}
+.keu-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #0f172a}
+.keu-row:last-child{border-bottom:none}
+#no-config-banner{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2)}
+@media(max-width:767px){
+  .hide-mobile{display:none!important}
+  .stat-grid{grid-template-columns:1fr 1fr!important}
+  .table-wrapper{max-height:calc(100vh - 450px)}
+  .main-tabs-row{overflow-x:auto;scrollbar-width:none}
+}
+</style>
+</head>
+<body>
+
+<header class="sticky top-0 z-40 border-b border-slate-800/60 glass">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg accent-bg-10 accent-border border flex items-center justify-center shrink-0">
+        <i data-lucide="bar-chart-2" class="w-4 h-4 accent-text"></i>
+      </div>
+      <div>
+        <div class="text-sm font-bold text-slate-100 leading-tight">Shopee Dashboard</div>
+        <div class="text-[10px] text-slate-500 leading-tight hide-mobile">Pena Digital Store · Automation Tracker</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="live-indicator" class="hidden items-center gap-2 px-3 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-[11px] text-slate-400">
+        <span class="live-dot"></span>
+        <span id="last-sync-label" class="hide-mobile">Memuat...</span>
+      </div>
+      <button id="refresh-btn" title="Refresh" class="w-8 h-8 rounded-lg border border-slate-800 bg-slate-900 hover:border-indigo-500/40 hover:text-indigo-400 flex items-center justify-center transition text-slate-400">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refresh-icon"></i>
+      </button>
+      <button id="open-settings-btn" title="Settings" class="w-8 h-8 rounded-lg border border-slate-800 bg-slate-900 hover:border-indigo-500/40 hover:text-indigo-400 flex items-center justify-center transition text-slate-400">
+        <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="border-b border-slate-800/60 bg-slate-950/80 sticky top-14 z-30">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="flex gap-1 py-2 main-tabs-row">
+      <button class="main-tab active" data-tab="monitor">
+        <i data-lucide="activity" class="w-3.5 h-3.5"></i> Monitoring
+      </button>
+      <button class="main-tab" data-tab="keuangan">
+        <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Laporan Keuangan
+      </button>
+      <button class="main-tab" data-tab="produk">
+        <i data-lucide="package" class="w-3.5 h-3.5"></i> Rekap Produk
+      </button>
+    </div>
+  </div>
+</div>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+  <div id="no-config-banner" class="hidden rounded-xl p-4 flex items-start gap-3">
+    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+    <div>
+      <div class="text-sm font-semibold text-amber-300">Apps Script belum dikonfigurasi</div>
+      <div class="text-xs text-amber-500/80 mt-0.5">Klik ⚙️ kanan atas untuk memasukkan URL Google Apps Script Web App.</div>
+    </div>
+    <button id="banner-settings-btn" class="ml-auto shrink-0 text-xs font-semibold text-amber-400 border border-amber-700/40 rounded-lg px-3 py-1.5 hover:bg-amber-900/20 transition">Konfigurasi</button>
+  </div>
+
+  <div id="tab-monitor">
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 stat-grid mb-6">
+      <div class="stat-card p-5">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.2)">
+            <i data-lucide="package-check" style="color:#4ade80;width:18px;height:18px"></i>
+          </div>
+          <span class="badge badge-green" id="stat-valid-delta">—</span>
+        </div>
+        <div class="text-2xl font-bold text-slate-100 mono" id="stat-valid-count">—</div>
+        <div class="text-xs text-slate-500 mt-1">Pesanan Valid</div>
+        <div class="mini-bar mt-3"><div class="mini-bar-fill" id="bar-valid" style="width:0%;background:rgba(34,197,94,.6)"></div></div>
+      </div>
+      <div class="stat-card p-5">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.2)">
+            <i data-lucide="trending-up" style="color:rgb(165,180,252);width:18px;height:18px"></i>
+          </div>
+          <span class="badge badge-purple" id="stat-omzet-delta">—</span>
+        </div>
+        <div class="text-xl font-bold text-slate-100 mono leading-tight" id="stat-omzet">—</div>
+        <div class="text-xs text-slate-500 mt-1">Omzet Bersih</div>
+        <div id="stat-omzet-note" class="text-[10px] text-slate-600 mt-0.5">Belum ada refund</div>
+        <div class="mini-bar mt-3"><div class="mini-bar-fill" id="bar-omzet" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card p-5">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.2)">
+            <i data-lucide="rotate-ccw" style="color:#f87171;width:18px;height:18px"></i>
+          </div>
+          <span class="badge badge-red" id="stat-refund-delta">—</span>
+        </div>
+        <div class="text-xl font-bold text-slate-100 mono leading-tight" id="stat-refund">—</div>
+        <div class="text-xs text-slate-500 mt-1">Total Refund</div>
+        <div class="mini-bar mt-3"><div class="mini-bar-fill" id="bar-refund" style="width:0%;background:rgba(239,68,68,.5)"></div></div>
+      </div>
+      <div class="stat-card p-5">
+        <div class="flex items-start justify-between mb-4">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.2)">
+            <i data-lucide="x-circle" style="color:#fbbf24;width:18px;height:18px"></i>
+          </div>
+          <span class="badge badge-yellow" id="stat-batal-delta">—</span>
+        </div>
+        <div class="text-2xl font-bold text-slate-100 mono" id="stat-batal-count">—</div>
+        <div class="text-xs text-slate-500 mt-1">Dibatalkan</div>
+        <div class="mini-bar mt-3"><div class="mini-bar-fill" id="bar-batal" style="width:0%;background:rgba(234,179,8,.5)"></div></div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 border-b border-slate-800">
+        <div class="flex items-center gap-2 shrink-0">
+          <i data-lucide="activity" class="w-4 h-4 accent-text"></i>
+          <span class="text-sm font-semibold text-slate-200">Monitoring Pesanan</span>
+          <span id="row-count-badge" class="text-[10px] font-bold text-slate-500 border border-slate-800 rounded-full px-2 py-0.5">0</span>
+        </div>
+        <div class="flex-1 relative">
+          <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600 pointer-events-none"></i>
+          <input id="search-input" type="search" placeholder="Cari No. Pesanan atau Username..."
+            class="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-300 placeholder-slate-600 outline-none focus:border-indigo-500/50 transition"/>
+        </div>
+        <button id="export-csv-btn" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900 hover:border-indigo-500/40 text-slate-400 hover:text-indigo-400 transition text-xs font-semibold">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hide-mobile">Export CSV</span>
+        </button>
+      </div>
+      <div class="px-5 py-3 border-b border-slate-800 flex items-center gap-2 overflow-x-auto" style="scrollbar-width:none">
+        <button class="filter-pill active" data-filter="ALL"><i data-lucide="layers" class="w-3 h-3"></i> Semua</button>
+        <button class="filter-pill" data-filter="PEMBAYARAN_VALID"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Valid</button>
+        <button class="filter-pill" data-filter="PENGAJUAN_PENGEMBALIAN"><i data-lucide="alert-circle" class="w-3 h-3"></i> Pengajuan</button>
+        <button class="filter-pill" data-filter="REFUND_DISETUJUI"><i data-lucide="rotate-ccw" class="w-3 h-3"></i> Refund</button>
+        <button class="filter-pill" data-filter="PESANAN_DIBATALKAN"><i data-lucide="x-circle" class="w-3 h-3"></i> Batal</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="min-width:120px">Waktu</th>
+              <th style="min-width:150px">No. Pesanan</th>
+              <th style="min-width:120px">Username</th>
+              <th style="min-width:80px">Status</th>
+              <th style="min-width:200px">Detail Produk</th>
+              <th style="min-width:100px" class="text-right">Nominal</th>
+              <th style="min-width:70px" class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr><td colspan="7"><div class="skeleton h-8 my-2 mx-3"></div></td></tr>
+            <tr><td colspan="7"><div class="skeleton h-8 my-2 mx-3" style="opacity:.7"></div></td></tr>
+            <tr><td colspan="7"><div class="skeleton h-8 my-2 mx-3" style="opacity:.4"></div></td></tr>
+          </tbody>
+        </table>
+        <div id="empty-state" class="hidden text-center py-16 text-slate-600">
+          <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 opacity-40"></i>
+          <div class="text-sm font-semibold">Tidak ada data</div>
+          <div class="text-xs mt-1">Coba ubah filter atau kata kunci pencarian</div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-600">
+        <span id="table-footer-info">Menampilkan 0 data</span>
+        <span id="table-footer-time">Belum diperbarui</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-keuangan" class="hidden space-y-5">
+    <div class="rounded-2xl border border-slate-800 bg-slate-950 p-5">
+      <div class="sec-heading">Filter Periode</div>
+      <div class="flex flex-wrap gap-2 mb-4" id="date-quick-pills">
+        <button class="date-pill active" data-dq="today">Hari Ini</button>
+        <button class="date-pill" data-dq="week">Minggu Ini</button>
+        <button class="date-pill" data-dq="month">Bulan Ini</button>
+        <button class="date-pill" data-dq="year">Tahun Ini</button>
+        <button class="date-pill" data-dq="custom-day">Pilih Tanggal</button>
+        <button class="date-pill" data-dq="custom-month">Pilih Bulan</button>
+        <button class="date-pill" data-dq="custom-year">Pilih Tahun</button>
+      </div>
+      <div id="date-custom-day" class="hidden flex gap-2 items-center mb-3">
+        <label class="text-xs text-slate-500 w-16 shrink-0">Tanggal:</label>
+        <input type="date" id="input-custom-day" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500/50 transition"/>
+      </div>
+      <div id="date-custom-month" class="hidden flex gap-2 items-center mb-3">
+        <label class="text-xs text-slate-500 w-16 shrink-0">Bulan:</label>
+        <select id="input-custom-month-m" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500/50">
+          <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option>
+          <option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option>
+          <option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option>
+          <option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
+        </select>
+        <select id="input-custom-month-y" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500/50"></select>
+      </div>
+      <div id="date-custom-year" class="hidden flex gap-2 items-center mb-3">
+        <label class="text-xs text-slate-500 w-16 shrink-0">Tahun:</label>
+        <select id="input-custom-year" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500/50"></select>
+      </div>
+      <div class="text-[11px] text-slate-500" id="keu-period-label">Menampilkan: Hari ini</div>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 stat-grid">
+      <div class="stat-card p-5">
+        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-2">Pesanan Valid</div>
+        <div class="text-2xl font-bold text-slate-100 mono" id="keu-valid-count">—</div>
+        <div class="text-xs text-emerald-400 mt-1" id="keu-valid-nom">Rp 0</div>
+      </div>
+      <div class="stat-card p-5">
+        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-2">Omzet Bersih</div>
+        <div class="text-xl font-bold text-slate-100 mono leading-tight" id="keu-omzet-bersih">—</div>
+        <div class="text-[10px] text-slate-600 mt-1" id="keu-omzet-note">—</div>
+      </div>
+      <div class="stat-card p-5">
+        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-2">Total Refund</div>
+        <div class="text-xl font-bold text-rose-400 mono leading-tight" id="keu-refund">—</div>
+        <div class="text-xs text-slate-600 mt-1" id="keu-refund-count">0 kasus</div>
+      </div>
+      <div class="stat-card p-5">
+        <div class="text-[10px] text-slate-500 uppercase tracking-widest mb-2">Dibatalkan</div>
+        <div class="text-2xl font-bold text-amber-400 mono" id="keu-batal">—</div>
+        <div class="text-xs text-slate-600 mt-1" id="keu-batal-count">0 pesanan</div>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-bar-chart" class="w-4 h-4 accent-text"></i>
+          <span class="text-sm font-semibold text-slate-200">Ringkasan Finansial</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="export-pdf-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-indigo-500/40 text-slate-400 hover:text-indigo-400 transition text-xs font-semibold">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span class="hide-mobile">Export PDF</span>
+          </button>
+          <button id="export-xls-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:border-emerald-500/40 text-slate-400 hover:text-emerald-400 transition text-xs font-semibold">
+            <i data-lucide="table" class="w-3.5 h-3.5"></i><span class="hide-mobile">Export Excel</span>
+          </button>
+        </div>
+      </div>
+      <div id="keu-summary-rows"></div>
+      <div class="px-5 py-4 border-t border-slate-800 bg-slate-900/40 flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">NET OMZET BERSIH</span>
+        <span class="text-base font-bold text-indigo-300 mono" id="keu-net-total">—</span>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-2">
+        <i data-lucide="list" class="w-4 h-4 accent-text"></i>
+        <span class="text-sm font-semibold text-slate-200">Transaksi dalam Periode</span>
+        <span id="keu-txn-count" class="text-[10px] font-bold text-slate-500 border border-slate-800 rounded-full px-2 py-0.5">0</span>
+      </div>
+      <div class="table-wrapper" style="max-height:320px">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Waktu</th><th>No. Pesanan</th><th>Username</th><th>Status</th><th class="text-right">Nominal</th>
+            </tr>
+          </thead>
+          <tbody id="keu-tbody"></tbody>
+        </table>
+        <div id="keu-empty" class="hidden text-center py-12 text-slate-700 text-sm">Tidak ada transaksi dalam periode ini</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-produk" class="hidden space-y-5">
+    <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-2">
+        <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+        <span class="text-sm font-semibold text-slate-200">Produk Terlaris</span>
+        <span class="text-[10px] text-slate-500">(berdasarkan jumlah pesanan valid)</span>
+      </div>
+      <div id="produk-terlaris" class="p-5 space-y-2">
+        <div class="skeleton h-10 rounded-lg"></div>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-2">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-rose-400"></i>
+        <span class="text-sm font-semibold text-slate-200">Produk Paling Sering Direfund / Bermasalah</span>
+      </div>
+      <div id="produk-refund" class="p-5 space-y-2">
+        <div class="text-sm text-slate-600 text-center py-8">Memuat data...</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="modal-override" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+  <div class="modal-sheet glass rounded-2xl w-full max-w-sm mx-4 fade-in overflow-hidden">
+    <div class="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-800">
+      <div class="text-sm font-semibold text-slate-100">Edit Status Pesanan</div>
+      <button id="close-override-btn" class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-500">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div>
+        <div class="text-xs text-slate-500 mb-1">No. Pesanan</div>
+        <div class="mono text-indigo-300 text-sm font-semibold" id="override-no-pesanan">—</div>
+      </div>
+      <div>
+        <div class="text-xs text-slate-500 mb-1">Status saat ini</div>
+        <div id="override-status-current"></div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-400 mb-2 block">Ubah ke Status</label>
+        <select id="override-status-select" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-200 outline-none focus:border-indigo-500/60 transition">
+          <option value="PEMBAYARAN_VALID">✅ Pembayaran Valid</option>
+          <option value="PENGAJUAN_PENGEMBALIAN">⚠️ Pengajuan Pengembalian</option>
+          <option value="REFUND_DISETUJUI">🔴 Refund Disetujui</option>
+          <option value="PESANAN_DIBATALKAN">❌ Pesanan Dibatalkan</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-400 mb-2 block">Nominal (opsional)</label>
+        <input type="number" id="override-nominal" placeholder="0" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-200 outline-none focus:border-indigo-500/60 transition mono"/>
+      </div>
+    </div>
+    <div class="px-5 pb-5 flex gap-2">
+      <button id="cancel-override-btn" class="flex-1 py-2.5 rounded-xl border border-slate-700 text-slate-400 text-sm font-semibold hover:bg-slate-900 transition">Batal</button>
+      <button id="save-override-btn" class="flex-1 py-2.5 rounded-xl accent-bg text-white text-sm font-semibold hover:opacity-90 transition">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+  <div class="modal-sheet glass rounded-2xl w-full max-w-md mx-4 fade-in overflow-hidden">
+    <div class="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl accent-bg-10 accent-border border flex items-center justify-center">
+          <i data-lucide="settings-2" class="w-4 h-4 accent-text"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-slate-100 text-sm">Konfigurasi Endpoint</div>
+          <div class="text-[11px] text-slate-500">Google Apps Script Web App URL</div>
+        </div>
+      </div>
+      <button id="close-settings-btn" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-500">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-2">Apps Script Web App URL</label>
+        <input id="settings-url-input" type="url" placeholder="https://script.google.com/macros/s/…/exec"
+          class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-700 outline-none focus:border-indigo-500/60 transition mono"/>
+        <div class="text-[10px] text-slate-600 mt-1.5 flex items-center gap-1">
+          <i data-lucide="info" class="w-3 h-3"></i> URL harus diakhiri <code class="bg-slate-800 px-1 rounded">/exec</code>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-2">Interval Auto-Refresh</label>
+        <select id="settings-interval" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-200 outline-none focus:border-indigo-500/60 transition">
+          <option value="0">Nonaktif</option>
+          <option value="30">Setiap 30 detik</option>
+          <option value="60" selected>Setiap 1 menit</option>
+          <option value="300">Setiap 5 menit</option>
+          <option value="600">Setiap 10 menit</option>
+        </select>
+      </div>
+      <div id="settings-status" class="hidden rounded-xl px-4 py-3 text-xs font-medium"></div>
+      <div class="flex gap-2 pt-1">
+        <button id="test-connection-btn" class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900 hover:border-indigo-500/40 text-slate-300 text-sm font-semibold transition">
+          <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i> Test
+        </button>
+        <button id="save-settings-btn" class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl accent-bg text-white text-sm font-semibold hover:opacity-90 transition">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan
+        </button>
+      </div>
+    </div>
+    <div class="px-6 pb-5 border-t border-slate-800 pt-4">
+      <div class="text-[11px] text-slate-600 font-semibold uppercase tracking-widest mb-1">Tersimpan</div>
+      <div id="saved-url-display" class="mono text-[11px] text-slate-500 break-all">Belum dikonfigurasi</div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-delivery" class="fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+  <div class="modal-sheet glass rounded-2xl w-full max-w-5xl mx-4 flex flex-col fade-in" style="max-height:94vh">
+    
+    <div class="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-sm font-semibold text-slate-100">Pengiriman Produk</div>
+          <div class="text-[11px] text-slate-500 mono" id="deliv-no-pesanan">—</div>
+        </div>
+      </div>
+      <button onclick="closeDelivery()" class="w-7 h-7 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto flex flex-col md:flex-row min-h-0">
+      
+      <div class="flex-1 border-r border-slate-800 p-5 overflow-y-auto flex flex-col">
+        
+        <div class="bg-indigo-900/10 border border-indigo-500/20 rounded-xl p-3.5 mb-5 shrink-0">
+          <div class="text-[10px] text-indigo-400 font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Produk yang dibeli pelanggan:
+          </div>
+          <ul id="deliv-order-items" class="text-xs text-indigo-100 font-mono list-inside list-disc space-y-1 ml-1">
+            </ul>
+        </div>
+
+        <div class="flex gap-2 mb-4 border-b border-slate-800 pb-3 shrink-0">
+          <button id="tab-db-btn" onclick="switchDelivTab('db')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition flex items-center gap-1.5">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i> Pilih dari Database
+          </button>
+          <button id="tab-manual-btn" onclick="switchDelivTab('manual')" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Input Link Manual
+          </button>
+        </div>
+
+        <div id="deliv-tab-db" class="flex-1 flex flex-col min-h-0">
+          <div id="deliv-step-1" class="flex-1 overflow-y-auto pr-2" style="scrollbar-width: thin;">
+            <div id="deliv-product-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+          <div id="deliv-step-2" class="hidden flex-col flex-1 min-h-0">
+            <button onclick="backToProductList()" class="mb-3 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 cursor-pointer w-fit">
+              <i data-lucide="arrow-left" class="w-3 h-3"></i> Kembali ke daftar produk
+            </button>
+            <div class="text-xs font-bold text-slate-200 mb-2 truncate" id="deliv-matrix-title">Nama Produk</div>
+            <div class="flex-1 overflow-auto rounded-xl border border-slate-800 bg-slate-950 shadow-inner">
+              <table class="matrix-table text-xs">
+                <thead id="deliv-matrix-head"></thead>
+                <tbody id="deliv-matrix-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="deliv-tab-manual" class="hidden flex-1 flex-col min-h-0 overflow-y-auto pr-2" style="scrollbar-width: thin;">
+          <div class="mb-4">
+            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Jumlah Link yang Ingin Diinput:</label>
+            <div class="flex gap-2">
+              <input type="number" id="manual-link-count" min="1" max="20" value="1" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 text-center font-mono">
+              <button onclick="generateManualRows()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg text-white transition border border-slate-700 hover:border-slate-500 flex items-center gap-1.5">
+                <i data-lucide="list-plus" class="w-3.5 h-3.5"></i> Buat Baris
+              </button>
+            </div>
+          </div>
+          <div id="manual-rows-container" class="space-y-3 mb-4"></div>
+          <button onclick="addManualToCart()" id="btn-add-manual" class="hidden w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl transition flex justify-center items-center gap-1.5 shadow-lg shadow-emerald-900/20">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambahkan ke Keranjang
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full md:w-80 p-5 bg-slate-900/40 flex flex-col shrink-0 overflow-y-auto">
+        <div class="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-3 flex justify-between items-center">
+          <span>Keranjang (<span id="deliv-selected-count">0</span>)</span>
+        </div>
+        
+        <div id="deliv-cart" class="bg-slate-950 border border-slate-800 rounded-xl p-2 min-h-[60px] max-h-48 overflow-y-auto space-y-1 mb-5" style="scrollbar-width: thin;">
+          <div class="text-[10px] text-slate-500 italic p-1">Belum ada link yang dipilih.</div>
+        </div>
+
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Aksi 1: Chat Shopee</div>
+        <textarea id="deliv-chat-text" readonly class="w-full h-28 bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-[10px] text-slate-400 font-mono outline-none resize-none mb-2 focus:border-indigo-500/50 transition"></textarea>
+        <button id="btn-copy-chat" class="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-500 text-xs font-semibold text-slate-200 transition flex items-center justify-center gap-1.5 mb-6 cursor-pointer">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Teks Chat
+        </button>
+
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Aksi 2: Email</div>
+        <input type="email" id="deliv-email-input" placeholder="Alamat email pembeli..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-indigo-500 transition mb-2"/>
+        <button id="btn-send-email" class="w-full py-2.5 rounded-lg accent-bg hover:opacity-90 text-xs font-semibold text-white transition flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-indigo-900/20">
+          <i data-lucide="mail" class="w-3.5 h-3.5"></i> Kirim Email
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast-host" class="fixed bottom-5 right-5 z-[60] space-y-2 pointer-events-none"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===== CONSTANTS ===== */
+const LS_URL      = 'shopee_dash_url';
+const LS_INTERVAL = 'shopee_dash_interval';
+const STATUS = {
+  VALID:   'PEMBAYARAN_VALID',
+  PENGAJ:  'PENGAJUAN_PENGEMBALIAN',
+  REFUND:  'REFUND_DISETUJUI',
+  BATAL:   'PESANAN_DIBATALKAN',
+  SELESAI: 'SELESAI'
+};
+
+/* ===== STATE ===== */
+const state = {
+  orders: [], filtered: [],
+  products: [],
+  filter: 'ALL', search: '',
+  url: '', interval: 60,
+  loading: false, lastSync: null, autoTimer: null,
+  activeTab: 'monitor',
+  dateQuick: 'today',
+  customDay: '', customMonth: new Date().getMonth(), customMonthYear: new Date().getFullYear(),
+  customYear: new Date().getFullYear(),
+  overrideId: null,
+};
+
+let delivState = {
+  order: null,
+  cart: [], 
+  activeMatrixId: null
+};
+
+/* ===== HELPERS ===== */
+const $  = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtRp = n => (n==null||isNaN(n)) ? '—' : 'Rp '+Number(n).toLocaleString('id-ID');
+function fmtDate(s){
+  if(!s) return '—';
+  try{const d=new Date(s);if(isNaN(d))return esc(s);
+  return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});}
+  catch{return esc(s);}
+}
+function fmtShortDate(s){
+  if(!s) return '—';
+  try{const d=new Date(s);return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});}catch{return s;}
+}
+function fmtRel(d){
+  if(!d) return '—';
+  const s=Math.floor((Date.now()-d)/1000);
+  if(s<5) return 'baru saja'; if(s<60) return s+'d lalu';
+  if(s<3600) return Math.floor(s/60)+'m lalu'; return Math.floor(s/3600)+'j lalu';
+}
+function toast(msg,kind='info'){
+  const host=$('#toast-host');
+  const el=document.createElement('div');
+  el.className=`toast toast-${kind} pointer-events-auto`;
+  const icons={ok:'check-circle',warn:'alert-triangle',err:'x-circle',info:'info'};
+  el.innerHTML=`<i data-lucide="${icons[kind]||'info'}" style="width:14px;height:14px;flex-shrink:0"></i><span>${esc(msg)}</span>`;
+  host.appendChild(el);
+  lucide.createIcons({nodes:[el]});
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300);},3500);
+}
+
+/* ===== BADGE ===== */
+function statusBadge(s){
+  const m={
+    [STATUS.VALID]:  {cls:'badge-green', icon:'check-circle-2', label:'Valid'},
+    [STATUS.PENGAJ]: {cls:'badge-yellow',icon:'alert-circle',   label:'Pengajuan'},
+    [STATUS.REFUND]: {cls:'badge-red',   icon:'rotate-ccw',     label:'Refund'},
+    [STATUS.BATAL]:  {cls:'badge-red',   icon:'x-circle',       label:'Batal'},
+    [STATUS.SELESAI]:{cls:'badge-green', icon:'check-check',    label:'Selesai'},
+  };
+  const v=m[s]||{cls:'badge-purple',icon:'help-circle',label:esc(s)};
+  return `<span class="badge ${v.cls}"><i data-lucide="${v.icon}" style="width:10px;height:10px"></i>${v.label}</span>`;
+}
+
+/* ===== PRODUCT CLEAN ===== */
+function cleanProduct(raw){
+  if(!raw) return null;
+  let s=String(raw).trim();
+  if(!s) return null;
+  s=s.replace(/^\d+\.\s+/,'');
+  const mv=s.match(/Variasi:\s*([^\n\r]+)/i);
+  if(mv) return mv[1].trim();
+  s=s.replace(/Jumlah:\s*\d+/gi,'').replace(/Harga:\s*Rp[\d.,]+/gi,'');
+  s=s.split(/[\n\r]/)[0].trim();
+  if(s.length>80) s=s.slice(0,77)+'…';
+  return s||null;
+}
+function buildProductList(produk){
+  if(!produk) return '<span class="text-slate-600">—</span>';
+  let items=[];
+  if(Array.isArray(produk)) items=produk;
+  else if(typeof produk==='string'){
+    try{const p=JSON.parse(produk);items=Array.isArray(p)?p:[produk];}
+    catch{items=produk.includes(' | ')?produk.split(' | '):produk.split(/[\n\r]+/);}
+  } else items=[String(produk)];
+  items=items.map(cleanProduct).filter(Boolean);
+  if(!items.length) return '<span class="text-slate-600">—</span>';
+  if(items.length===1) return `<span class="text-slate-300 text-[12px]">${esc(items[0])}</span>`;
+  return '<ul class="space-y-1 list-none mt-0.5">'+
+    items.map(it=>`<li class="flex items-start gap-1.5"><span class="mt-[5px] w-1.5 h-1.5 rounded-full bg-indigo-500/40 shrink-0"></span><span class="text-slate-300 text-[12px]">${esc(it)}</span></li>`).join('')+
+    '</ul>';
+}
+
+/* ===== DATE FILTER HELPERS ===== */
+function getDateRange(){
+  const now=new Date();
+  const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const todayEnd  =new Date(now.getFullYear(),now.getMonth(),now.getDate(),23,59,59,999);
+  switch(state.dateQuick){
+    case 'today': return {from:todayStart, to:todayEnd, label:`Hari ini, ${fmtShortDate(now)}`};
+    case 'week':{
+      const day=now.getDay(); const diff=now.getDate()-day+(day===0?-6:1);
+      const mon=new Date(now.setDate(diff)); mon.setHours(0,0,0,0);
+      const sun=new Date(mon); sun.setDate(mon.getDate()+6); sun.setHours(23,59,59,999);
+      return {from:mon,to:sun,label:`Minggu ini (${fmtShortDate(mon)} – ${fmtShortDate(sun)})`};
+    }
+    case 'month':{
+      const mn=new Date(now.getFullYear(),now.getMonth(),1);
+      const mx=new Date(now.getFullYear(),now.getMonth()+1,0,23,59,59,999);
+      return {from:mn,to:mx,label:`Bulan ini — ${mn.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}`};
+    }
+    case 'year':{
+      const yn=new Date(now.getFullYear(),0,1);
+      const yx=new Date(now.getFullYear(),11,31,23,59,59,999);
+      return {from:yn,to:yx,label:`Tahun ${now.getFullYear()}`};
+    }
+    case 'custom-day':{
+      if(!state.customDay) return null;
+      const d=new Date(state.customDay);
+      const from=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+      const to  =new Date(d.getFullYear(),d.getMonth(),d.getDate(),23,59,59,999);
+      return {from,to,label:`Tanggal ${fmtShortDate(from)}`};
+    }
+    case 'custom-month':{
+      const from=new Date(state.customMonthYear,state.customMonth,1);
+      const to  =new Date(state.customMonthYear,state.customMonth+1,0,23,59,59,999);
+      return {from,to,label:`${from.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}`};
+    }
+    case 'custom-year':{
+      const from=new Date(state.customYear,0,1);
+      const to  =new Date(state.customYear,11,31,23,59,59,999);
+      return {from,to,label:`Tahun ${state.customYear}`};
+    }
+  }
+  return null;
+}
+function filterByDate(orders, range){
+  if(!range) return [];
+  return orders.filter(o=>{
+    const d=new Date(o.waktu||o.tanggal||0);
+    return d>=range.from && d<=range.to;
+  });
+}
+
+/* ===== STATS (monitoring tab) ===== */
+function computeStats(orders){
+  const valid  =orders.filter(o=>o.status_aksi===STATUS.VALID || o.status_aksi===STATUS.SELESAI);
+  const refund =orders.filter(o=>o.status_aksi===STATUS.REFUND);
+  const batal  =orders.filter(o=>o.status_aksi===STATUS.BATAL);
+  const omzetKotor =valid.reduce((s,o)=>s+(Number(o.nominal)||0),0);
+  const totalRefund=refund.reduce((s,o)=>s+(Number(o.nominal)||0),0);
+  const refundedIds=new Set(refund.map(o=>o.no_pesanan).filter(Boolean));
+  const omzetBersih=valid.filter(o=>!refundedIds.has(o.no_pesanan)).reduce((s,o)=>s+(Number(o.nominal)||0),0);
+  return {valid,refund,batal,omzetKotor,omzetBersih,totalRefund,total:orders.length};
+}
+function renderStats(orders){
+  const s=computeStats(orders);
+  const total=Math.max(s.total,1);
+  $('#stat-valid-count').textContent=s.valid.length;
+  $('#stat-omzet').textContent=fmtRp(s.omzetBersih);
+  $('#stat-refund').textContent=fmtRp(s.totalRefund);
+  $('#stat-batal-count').textContent=s.batal.length;
+  $('#stat-valid-delta').textContent=s.valid.length+' pesanan';
+  const od=$('#stat-omzet-delta');
+  if(s.refund.length>0){od.textContent='−'+s.refund.length+' refund';od.className='badge badge-red';}
+  else{od.textContent=s.valid.length+' transaksi';od.className='badge badge-purple';}
+  $('#stat-refund-delta').textContent=s.refund.length+' kasus';
+  $('#stat-batal-delta').textContent=s.batal.length+' pesanan';
+  const note=$('#stat-omzet-note');
+  if(s.totalRefund>0){note.textContent=`Kotor ${fmtRp(s.omzetKotor)} − Refund ${fmtRp(s.totalRefund)}`;note.className='text-[10px] text-rose-400/80 mt-0.5';}
+  else{note.textContent='Belum ada refund';note.className='text-[10px] text-slate-600 mt-0.5';}
+  $('#bar-valid').style.width=Math.round(s.valid.length/total*100)+'%';
+  $('#bar-omzet').style.width=Math.round(s.omzetBersih/Math.max(s.omzetKotor,1)*100)+'%';
+  $('#bar-refund').style.width=Math.round(s.refund.length/total*100)+'%';
+  $('#bar-batal').style.width=Math.round(s.batal.length/total*100)+'%';
+}
+
+/* ===== TABLE (monitoring tab) ===== */
+function renderTable(orders){
+  const tbody=$('#orders-tbody');
+  const empty=$('#empty-state');
+  $('#row-count-badge').textContent=orders.length;
+  $('#table-footer-info').textContent=`Menampilkan ${orders.length} dari ${state.orders.length} data`;
+  if(!orders.length){tbody.innerHTML='';empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+
+  const groups={};
+  orders.forEach(o=>{
+    const k=o.no_pesanan||o.id||Math.random();
+    if(!groups[k]) groups[k]=[];
+    groups[k].push(o);
+  });
+
+  const rows=Object.values(groups).map((grp,gi)=>{
+    const primary=grp[0];
+    const extra  =grp.slice(1);
+    const hasExtra=extra.length>0;
+
+    const timelineHtml=hasExtra?`
+      <div class="mt-1.5 flex flex-wrap gap-1">
+        ${grp.map(o=>{
+          const m={
+            [STATUS.VALID]: {cls:'bg-emerald-950 text-emerald-400',label:'Valid'},
+            [STATUS.SELESAI]: {cls:'bg-emerald-950 text-emerald-400',label:'Selesai'},
+            [STATUS.PENGAJ]:{cls:'bg-amber-950 text-amber-400', label:'Pengajuan'},
+            [STATUS.REFUND]:{cls:'bg-rose-950 text-rose-400',   label:'Refund'},
+            [STATUS.BATAL]: {cls:'bg-rose-950 text-rose-400',   label:'Batal'}
+          };
+          const v=m[o.status_aksi]||{cls:'bg-slate-800 text-slate-400',label:o.status_aksi};
+          return `<span class="timeline-chip ${v.cls}">${v.label}</span>`;
+        }).join('→')}
+      </div>`:''
+
+    const nominalTxt=primary.nominal
+      ?`<span class="mono text-slate-300 text-right block">${fmtRp(primary.nominal)}</span>`
+      :`<span class="text-slate-700">—</span>`;
+
+    const showKirim = primary.status_aksi === STATUS.VALID || primary.status_aksi === STATUS.SELESAI;
+
+    return `
+    <tr class="fade-in" style="animation-delay:${Math.min(gi*.02,.3)}s">
+      <td class="mono text-slate-500 text-[11px] whitespace-nowrap">${fmtDate(primary.waktu||primary.tanggal)}</td>
+      <td>
+        <span class="mono text-[11.5px] font-medium text-indigo-300 select-all">${esc(primary.no_pesanan||'—')}</span>
+        ${timelineHtml}
+      </td>
+      <td>
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0"
+            style="background:rgba(99,102,241,.15);color:rgb(165,180,252)">
+            ${esc((primary.username||'?').charAt(0).toUpperCase())}
+          </div>
+          <span class="text-slate-300 text-[12.5px]">${esc(primary.username||'—')}</span>
+        </div>
+      </td>
+      <td>${statusBadge(primary.status_aksi)}</td>
+      <td>${buildProductList(primary.produk||primary.detail_produk)}</td>
+      <td class="text-right">${nominalTxt}</td>
+      <td class="text-center">
+        <div class="flex items-center justify-center gap-1.5">
+          <button class="override-btn w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition"
+            data-id="${esc(primary.id||primary.no_pesanan)}" title="Edit Status">
+            <i data-lucide="pencil" style="width:12px;height:12px;color:#94a3b8"></i>
+          </button>
+          ${showKirim ? `
+          <button class="delivery-btn w-7 h-7 rounded-lg bg-indigo-900/50 border border-indigo-700/50 hover:bg-indigo-600 flex items-center justify-center transition shadow-md shadow-indigo-900/20"
+            data-id="${esc(primary.id||primary.no_pesanan)}" title="Kirim Pesanan">
+            <i data-lucide="send" style="width:12px;height:12px;color:#818cf8"></i>
+          </button>` : `<div class="w-7 h-7"></div>`}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  tbody.innerHTML=rows;
+  lucide.createIcons({nodes:[tbody]});
+
+  tbody.querySelectorAll('.override-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>openOverride(btn.dataset.id));
+  });
+  tbody.querySelectorAll('.delivery-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>openDelivery(btn.dataset.id));
+  });
+}
+
+/* ===== FILTER ===== */
+function applyFilter(){
+  let data=[...state.orders];
+  if(state.filter!=='ALL') data=data.filter(o=>o.status_aksi===state.filter);
+  if(state.search.trim()){
+    const q=state.search.trim().toLowerCase();
+    data=data.filter(o=>(o.no_pesanan||'').toLowerCase().includes(q)||(o.username||'').toLowerCase().includes(q));
+  }
+  state.filtered=data;
+  renderTable(data);
+}
+
+/* ===== TAB: LAPORAN KEUANGAN ===== */
+function renderKeuangan(){
+  const range=getDateRange();
+  if(!range){$('#keu-period-label').textContent='Pilih periode terlebih dahulu';return;}
+
+  $('#keu-period-label').textContent='Menampilkan: '+range.label;
+
+  const inRange=filterByDate(state.orders,range);
+  const s=computeStats(inRange);
+
+  $('#keu-valid-count').textContent=s.valid.length;
+  $('#keu-valid-nom').textContent=fmtRp(s.omzetKotor);
+  $('#keu-omzet-bersih').textContent=fmtRp(s.omzetBersih);
+  if(s.totalRefund>0){
+    $('#keu-omzet-note').textContent=`Kotor ${fmtRp(s.omzetKotor)} − Refund ${fmtRp(s.totalRefund)}`;
+    $('#keu-omzet-note').className='text-[10px] text-rose-400/70 mt-0.5';
+  } else {
+    $('#keu-omzet-note').textContent='Tidak ada refund';
+    $('#keu-omzet-note').className='text-[10px] text-slate-600 mt-0.5';
+  }
+  $('#keu-refund').textContent=fmtRp(s.totalRefund);
+  $('#keu-refund-count').textContent=s.refund.length+' kasus';
+  $('#keu-batal').textContent=s.batal.length;
+  $('#keu-batal-count').textContent=s.batal.length+' pesanan';
+  $('#keu-net-total').textContent=fmtRp(s.omzetBersih);
+
+  const summaryData=[
+    {label:'Total Pesanan Valid',        val:s.valid.length+' pesanan',          color:'text-slate-300'},
+    {label:'Omzet Kotor (semua valid)',  val:fmtRp(s.omzetKotor),               color:'text-slate-300'},
+    {label:'Total Refund Disetujui',     val:'− '+fmtRp(s.totalRefund),         color:'text-rose-400'},
+    {label:'Total Pesanan Dibatalkan',   val:s.batal.length+' pesanan',          color:'text-amber-400'},
+    {label:'Pengajuan Pengembalian Aktif',val:s.refund.length+(s.batal.length)+' kasus', color:'text-slate-400'},
+  ];
+  $('#keu-summary-rows').innerHTML=summaryData.map(r=>`
+    <div class="keu-row">
+      <span class="text-xs text-slate-500">${esc(r.label)}</span>
+      <span class="text-sm font-semibold mono ${r.color}">${esc(r.val)}</span>
+    </div>`).join('');
+
+  const tbody=$('#keu-tbody');
+  const empty=$('#keu-empty');
+  $('#keu-txn-count').textContent=inRange.length;
+  if(!inRange.length){tbody.innerHTML='';empty.classList.remove('hidden');return;}
+  empty.classList.add('hidden');
+  tbody.innerHTML=inRange.map(o=>`
+    <tr class="fade-in">
+      <td class="mono text-slate-500 text-[11px] whitespace-nowrap">${fmtDate(o.waktu||o.tanggal)}</td>
+      <td><span class="mono text-[11.5px] text-indigo-300">${esc(o.no_pesanan||'—')}</span></td>
+      <td><span class="text-[12px] text-slate-300">${esc(o.username||'—')}</span></td>
+      <td>${statusBadge(o.status_aksi)}</td>
+      <td class="text-right mono text-slate-300 text-[12px]">${fmtRp(o.nominal)}</td>
+    </tr>`).join('');
+  lucide.createIcons({nodes:[tbody]});
+}
+
+/* ===== TAB: REKAP PRODUK ===== */
+function renderProduk(){
+  const countValid={}, countRefund={};
+
+  state.orders.forEach(o=>{
+    const isValid =o.status_aksi===STATUS.VALID || o.status_aksi===STATUS.SELESAI;
+    const isRefund=o.status_aksi===STATUS.REFUND||o.status_aksi===STATUS.PENGAJ;
+    let items=[];
+    if(Array.isArray(o.produk)) items=o.produk;
+    else if(typeof o.produk==='string'){
+      try{const p=JSON.parse(o.produk);items=Array.isArray(p)?p:[o.produk];}
+      catch{items=o.produk.includes(' | ')?o.produk.split(' | '):o.produk.split(/[\n\r]+/);}
+    }
+    items.map(cleanProduct).filter(Boolean).forEach(prod=>{
+      if(isValid)  countValid[prod]=(countValid[prod]||0)+1;
+      if(isRefund) countRefund[prod]=(countRefund[prod]||0)+1;
+    });
+  });
+
+  const topValid=Object.entries(countValid).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxV=topValid[0]?.[1]||1;
+  const elTerlaris=$('#produk-terlaris');
+  if(!topValid.length){
+    elTerlaris.innerHTML='<div class="text-sm text-slate-600 text-center py-10">Belum ada data produk terjual</div>';
+  } else {
+    elTerlaris.innerHTML=topValid.map(([prod,cnt],i)=>`
+      <div class="rank-card">
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${i===0?'bg-amber-400/20 text-amber-300':i===1?'bg-slate-400/15 text-slate-300':i===2?'bg-orange-700/20 text-orange-400':'bg-slate-900 text-slate-500'}">
+          ${i+1}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[12.5px] font-medium text-slate-200 truncate">${esc(prod)}</div>
+          <div class="mt-1.5 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div class="h-full rounded-full bg-indigo-500 transition-all" style="width:${Math.round(cnt/maxV*100)}%"></div>
+          </div>
+        </div>
+        <div class="text-sm font-bold text-slate-100 mono shrink-0">${cnt}x</div>
+      </div>`).join('');
+  }
+
+  const topRefund=Object.entries(countRefund).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const elRefund=$('#produk-refund');
+  if(!topRefund.length){
+    elRefund.innerHTML='<div class="text-sm text-slate-600 text-center py-10">Tidak ada data refund/pengajuan</div>';
+  } else {
+    const maxR=topRefund[0][1];
+    elRefund.innerHTML=topRefund.map(([prod,cnt],i)=>`
+      <div class="rank-card border-rose-900/20">
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${i===0?'bg-rose-500/20 text-rose-300':'bg-slate-900 text-slate-500'}">
+          ${i+1}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[12.5px] font-medium text-slate-200 truncate">${esc(prod)}</div>
+          <div class="mt-1.5 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div class="h-full rounded-full bg-rose-500 transition-all" style="width:${Math.round(cnt/maxR*100)}%"></div>
+          </div>
+        </div>
+        <span class="badge badge-red shrink-0">${cnt}x</span>
+      </div>`).join('');
+  }
+  lucide.createIcons({nodes:[$('#produk-terlaris'),$('#produk-refund')]});
+}
+
+/* ===== STATUS OVERRIDE ===== */
+function openOverride(id){
+  const o=state.orders.find(x=>(x.id===id||x.no_pesanan===id));
+  if(!o) return;
+  state.overrideId=id;
+  $('#override-no-pesanan').textContent=o.no_pesanan||id;
+  $('#override-status-current').innerHTML=statusBadge(o.status_aksi);
+  $('#override-status-select').value=o.status_aksi;
+  $('#override-nominal').value=o.nominal||'';
+  const m=$('#modal-override');
+  m.classList.remove('hidden');m.classList.add('flex');
+  lucide.createIcons({nodes:[m]});
+}
+function closeOverride(){
+  const m=$('#modal-override');m.classList.add('hidden');m.classList.remove('flex');
+  state.overrideId=null;
+}
+function saveOverride(){
+  if(!state.overrideId) return;
+  const newStatus=$('#override-status-select').value;
+  const newNom   =Number($('#override-nominal').value)||0;
+  const o=state.orders.find(x=>(x.id===state.overrideId||x.no_pesanan===state.overrideId));
+  if(!o){closeOverride();return;}
+  o.status_aksi=newStatus;
+  if(newNom>0) o.nominal=newNom;
+  closeOverride();
+  renderStats(state.orders);
+  applyFilter();
+  if(state.activeTab==='keuangan') renderKeuangan();
+  if(state.activeTab==='produk')   renderProduk();
+  toast('Status pesanan diperbarui (lokal)', 'ok');
+}
+
+
+/* =======================================================
+   ===== PENGIRIMAN HYBRID (MATRIKS + MANUAL) SYSTEM ===== 
+   ======================================================= */
+
+function openDelivery(id) {
+  const o = state.orders.find(x => x.id === id || x.no_pesanan === id);
+  if (!o) return;
+  delivState = { order: o, cart: [], activeMatrixId: null };
+  
+  const m = $('#modal-delivery');
+  m.classList.remove('hidden'); m.classList.add('flex');
+  $('#deliv-no-pesanan').textContent = o.no_pesanan;
+  $('#deliv-email-input').value = '';
+
+  // 1. Ekstrak Detail Produk yang Dibeli
+  const orderItemsUI = $('#deliv-order-items');
+  let items = [];
+  if (Array.isArray(o.produk)) { items = o.produk; } 
+  else if (o.produk) { items = o.produk.split(' | '); }
+  else if (o.detail_produk) { items = Array.isArray(o.detail_produk) ? o.detail_produk : o.detail_produk.split(' | '); }
+
+  if (items.length > 0) {
+    orderItemsUI.innerHTML = items.map(it => `<li>${esc(it.replace(/^\d+\.\s+/, ''))}</li>`).join('');
+  } else {
+    orderItemsUI.innerHTML = `<li class="text-indigo-300/50 italic">Detail produk tidak tercatat.</li>`;
+  }
+
+  // 2. Reset Tampilan ke Tab Database & Bersihkan Form Manual
+  if(window.switchDelivTab) window.switchDelivTab('db');
+  $('#manual-rows-container').innerHTML = '';
+  $('#btn-add-manual').classList.add('hidden');
+  $('#manual-link-count').value = '1';
+
+  // 3. Render Ulang Komponen
+  backToProductList(); 
+  updateDeliveryCart(); 
+  lucide.createIcons({ nodes: [m] });
+}
+
+function closeDelivery() {
+  const m = $('#modal-delivery');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+// ─── NAVIGASI TAB KIRI ───
+window.switchDelivTab = function(tab) {
+  if(tab === 'db') {
+    $('#deliv-tab-db').classList.remove('hidden'); $('#deliv-tab-db').classList.add('flex');
+    $('#deliv-tab-manual').classList.add('hidden'); $('#deliv-tab-manual').classList.remove('flex');
+    $('#tab-db-btn').className = 'px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition flex items-center gap-1.5 shadow-md shadow-indigo-900/20';
+    $('#tab-manual-btn').className = 'px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5 border border-transparent hover:border-slate-700';
+  } else {
+    $('#deliv-tab-db').classList.add('hidden'); $('#deliv-tab-db').classList.remove('flex');
+    $('#deliv-tab-manual').classList.remove('hidden'); $('#deliv-tab-manual').classList.add('flex');
+    $('#tab-manual-btn').className = 'px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition flex items-center gap-1.5 shadow-md shadow-indigo-900/20';
+    $('#tab-db-btn').className = 'px-4 py-2 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5 border border-transparent hover:border-slate-700';
+  }
+};
+
+// ─── FITUR INPUT MANUAL ───
+window.generateManualRows = function() {
+  const count = parseInt($('#manual-link-count').value) || 1;
+  let html = '';
+  for(let i = 0; i < count; i++) {
+    html += `
+      <div class="flex flex-col gap-2 manual-row bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 relative group transition hover:border-indigo-500/30">
+        <div class="absolute -left-2.5 -top-2.5 w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-400">${i+1}</div>
+        <div class="flex items-center gap-2">
+          <i data-lucide="package" class="w-4 h-4 text-slate-500 shrink-0"></i>
+          <input type="text" placeholder="Nama Produk (Cth: Modul B. Indo Kelas 7)" class="man-name w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500 transition shadow-inner">
+        </div>
+        <div class="flex items-center gap-2">
+          <i data-lucide="link" class="w-4 h-4 text-slate-500 shrink-0"></i>
+          <input type="url" placeholder="https://drive.google.com/..." class="man-url w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-indigo-200 outline-none focus:border-indigo-500 transition shadow-inner">
+        </div>
+      </div>
+    `;
+  }
+  $('#manual-rows-container').innerHTML = html;
+  lucide.createIcons({nodes: [$('#manual-rows-container')]});
+  
+  if(count > 0) $('#btn-add-manual').classList.remove('hidden');
+  else $('#btn-add-manual').classList.add('hidden');
+};
+
+window.addManualToCart = function() {
+  const rows = $$('.manual-row');
+  let added = 0;
+  rows.forEach((row, i) => {
+    const name = row.querySelector('.man-name').value.trim();
+    const url = row.querySelector('.man-url').value.trim();
+    if(name && url) {
+      const key = 'manual_' + Date.now() + '_' + i;
+      delivState.cart.push({ key, label: name, url, isManual: true });
+      added++;
+    }
+  });
+  if(added > 0) {
+    toast(`${added} link manual berhasil masuk keranjang`, 'ok');
+    updateDeliveryCart();
+    $('#manual-rows-container').innerHTML = ''; // Kosongkan setelah ditambah
+    $('#btn-add-manual').classList.add('hidden');
+    $('#manual-link-count').value = '1';
+  } else {
+    toast('Harap isi Nama Produk dan URL dengan benar!', 'warn');
+  }
+};
+
+window.removeFromCart = function(key) {
+  delivState.cart = delivState.cart.filter(c => c.key !== key);
+  updateDeliveryCart();
+  if (delivState.activeMatrixId) openDeliveryMatrix(delivState.activeMatrixId); // Refresh checkbox jika sedang buka matriks
+};
+
+// ─── FITUR DATABASE MATRIKS ───
+function backToProductList() {
+  $('#deliv-step-2').classList.remove('flex');
+  $('#deliv-step-2').classList.add('hidden');
+  $('#deliv-step-1').classList.add('flex');
+  $('#deliv-step-1').classList.remove('hidden');
+
+  const list = $('#deliv-product-list');
+  if (!state.products || state.products.length === 0) {
+    list.innerHTML = `<div class="col-span-2 text-xs text-slate-500 italic p-4 text-center border border-dashed border-slate-800 rounded-xl">Database produk kosong. Harap sinkronisasi terlebih dahulu.</div>`;
+    return;
+  }
+  list.innerHTML = state.products.map(p => `
+    <div onclick="openDeliveryMatrix('${p.id}')" class="p-3 bg-slate-900 border border-slate-800 rounded-xl cursor-pointer hover:border-indigo-500 hover:shadow-lg hover:shadow-indigo-900/20 transition flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:rgba(${p.accent},0.15)">
+        <i data-lucide="box" style="color:rgb(${p.accent});width:16px;height:16px"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-slate-200 truncate">${esc(p.name)}</div>
+        <div class="text-[10px] text-slate-500 truncate mt-0.5">${esc(p.dim2.title)} x ${esc(p.dim1.title)}</div>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons({ nodes: [list] });
+}
+
+function openDeliveryMatrix(productId) {
+  const p = state.products.find(x => x.id === productId);
+  if (!p) return;
+  delivState.activeMatrixId = productId;
+  $('#deliv-step-1').classList.remove('flex');
+  $('#deliv-step-1').classList.add('hidden');
+  $('#deliv-step-2').classList.remove('hidden');
+  $('#deliv-step-2').classList.add('flex');
+  $('#deliv-matrix-title').textContent = p.name;
+
+  const thead = $('#deliv-matrix-head');
+  const tbody = $('#deliv-matrix-body');
+  thead.innerHTML = ''; tbody.innerHTML = '';
+
+  const trh = document.createElement('tr');
+  const corner = document.createElement('th');
+  corner.className = 'col-corner';
+  corner.innerHTML = `${esc(p.dim2.title)} \\ ${esc(p.dim1.title)}`;
+  trh.appendChild(corner);
+  p.dim1.tags.forEach(col => {
+    const th = document.createElement('th');
+    th.textContent = col;
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+
+  p.dim2.tags.forEach(row => {
+    const tr = document.createElement('tr');
+    const tdRow = document.createElement('td');
+    tdRow.className = 'col-row';
+    tdRow.textContent = row;
+    tr.appendChild(tdRow);
+
+    p.dim1.tags.forEach(col => {
+      const key = `${row}|||${col}`;
+      const url = (p.cells && p.cells[key]) || '';
+      const td = document.createElement('td');
+      const inCart = delivState.cart.some(c => c.key === key);
+      
+      if (url) {
+        td.innerHTML = `
+          <div class="matrix-cell is-active ${inCart ? 'is-checked' : ''}" onclick="toggleDeliveryCart('${key}', '[${esc(p.name)}] ${esc(col)} — Kelas ${esc(row)}', '${url}')">
+            <div class="chk-box">${inCart ? '<i data-lucide="check" style="width:12px;height:12px"></i>' : ''}</div>
+            <span class="text-[10px] ${inCart ? 'text-indigo-200 font-bold' : 'text-slate-400'} font-mono truncate transition">Pilih</span>
+          </div>`;
+      } else {
+        td.innerHTML = `<div class="matrix-cell is-empty"><span class="text-[10px] text-slate-600 italic">Kosong</span></div>`;
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  lucide.createIcons({ nodes: [tbody] });
+}
+
+window.toggleDeliveryCart = function(key, label, url) {
+  const existingIdx = delivState.cart.findIndex(c => c.key === key);
+  if (existingIdx !== -1) {
+    delivState.cart.splice(existingIdx, 1);
+  } else {
+    delivState.cart.push({ key, label, url, isManual: false });
+  }
+  openDeliveryMatrix(delivState.activeMatrixId); 
+  updateDeliveryCart(); 
+};
+
+// ─── UPDATE KERANJANG KANAN & TEKS CHAT/EMAIL ───
+function updateDeliveryCart() {
+  $('#deliv-selected-count').textContent = delivState.cart.length;
+  const cartUI = $('#deliv-cart');
+  
+  if (delivState.cart.length === 0) {
+    cartUI.innerHTML = `<div class="text-[10px] text-slate-500 italic p-2 text-center border border-dashed border-slate-800 rounded-lg mt-1">Belum ada link yang dipilih.</div>`;
+  } else {
+    cartUI.innerHTML = delivState.cart.map((c, i) => `
+      <div class="flex items-center justify-between gap-2 p-2 bg-slate-900 border border-slate-800 rounded-lg mb-1 group hover:border-slate-600 transition">
+        <div class="flex items-start gap-1.5 min-w-0">
+          <span class="text-[10px] font-bold text-indigo-400 shrink-0 mt-0.5">${i+1}.</span>
+          <div class="truncate">
+            <div class="text-[11px] font-semibold text-slate-200 truncate flex items-center gap-1.5">
+              ${c.label} 
+              ${c.isManual ? '<span class="text-[8px] font-bold uppercase tracking-widest text-amber-500 bg-amber-500/10 border border-amber-500/20 px-1 rounded-sm">Manual</span>' : ''}
+            </div>
+            <div class="text-[9px] text-slate-500 font-mono truncate mt-0.5">${c.url}</div>
+          </div>
+        </div>
+        <button onclick="removeFromCart('${c.key}')" class="shrink-0 p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/50 rounded-md transition" title="Hapus">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    `).join('');
+  }
+  lucide.createIcons({ nodes: [cartUI] });
+
+  // Generate Teks Chat
+  const o = delivState.order;
+  let txt = `Halo Kak ${o.username || 'Pembeli'}, terima kasih sudah order di Pena Digital Store!\n\nBerikut link akses produk pesanannya:\n\n`;
+  delivState.cart.forEach((c, i) => {
+    txt += `${i + 1}. ${c.label}\nLink: ${c.url}\n\n`;
+  });
+  txt += `Mohon segera klik "Pesanan Diterima" setelah 5 jam ya Kak, dan bantu kami dengan ulasan bintang 5 agar akses file berlaku selamanya. Terima kasih! 🙏`;
+  $('#deliv-chat-text').value = txt;
+}
+
+// Global Exports
+window.closeDelivery = closeDelivery;
+window.backToProductList = backToProductList;
+window.openDeliveryMatrix = openDeliveryMatrix;
+
+
+/* ===== EXPORT ===== */
+function exportCsv(){
+  const orders=state.filtered.length?state.filtered:state.orders;
+  if(!orders.length){toast('Tidak ada data','warn');return;}
+  const h=['Waktu','No. Pesanan','Username','Status','Produk','Nominal'];
+  const rows=orders.map(o=>{
+    const p=Array.isArray(o.produk)?o.produk.join(' | '):(o.produk||'');
+    return [o.waktu||'',o.no_pesanan||'',o.username||'',o.status_aksi||'',p,o.nominal||'']
+      .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');
+  });
+  const csv=[h.join(','),...rows].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`shopee-orders-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('CSV diekspor','ok');
+}
+
+function exportPdf(){
+  const range=getDateRange();
+  if(!range){toast('Pilih periode terlebih dahulu','warn');return;}
+  const inRange=filterByDate(state.orders,range);
+  const s=computeStats(inRange);
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8">
+  <title>Laporan Keuangan ${range.label}</title>
+  <style>
+    body{font-family:Arial,sans-serif;font-size:13px;color:#1e293b;padding:32px}
+    h1{font-size:18px;margin-bottom:4px}
+    .sub{color:#64748b;font-size:12px;margin-bottom:24px}
+    table{width:100%;border-collapse:collapse;margin-top:16px}
+    th{background:#f1f5f9;padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b}
+    td{padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:12px}
+    .sum{background:#f8fafc;font-weight:700}
+    .row-summary{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9}
+    .net{font-size:15px;font-weight:800;color:#4f46e5;margin-top:12px;text-align:right}
+    @media print{button{display:none}}
+  </style></head><body>
+  <button onclick="window.print()" style="margin-bottom:16px;padding:8px 16px;background:#4f46e5;color:#fff;border:none;border-radius:8px;cursor:pointer">🖨 Print / Save PDF</button>
+  <h1>Laporan Keuangan — Pena Digital Store</h1>
+  <div class="sub">Periode: ${range.label} · Digenerate: ${new Date().toLocaleString('id-ID')}</div>
+  <div class="row-summary"><span>Total Pesanan Valid</span><strong>${s.valid.length} pesanan</strong></div>
+  <div class="row-summary"><span>Omzet Kotor</span><strong>${fmtRp(s.omzetKotor)}</strong></div>
+  <div class="row-summary"><span>Total Refund</span><strong style="color:#ef4444">− ${fmtRp(s.totalRefund)}</strong></div>
+  <div class="row-summary"><span>Pesanan Dibatalkan</span><strong>${s.batal.length} pesanan</strong></div>
+  <div class="net">Net Omzet Bersih: ${fmtRp(s.omzetBersih)}</div>
+  <table>
+    <thead><tr><th>Waktu</th><th>No. Pesanan</th><th>Username</th><th>Status</th><th style="text-align:right">Nominal</th></tr></thead>
+    <tbody>${inRange.map(o=>`<tr><td>${fmtDate(o.waktu)}</td><td style="font-family:monospace">${esc(o.no_pesanan||'—')}</td><td>${esc(o.username||'—')}</td><td>${esc(o.status_aksi||'—')}</td><td style="text-align:right;font-family:monospace">${fmtRp(o.nominal)}</td></tr>`).join('')}</tbody>
+  </table>
+  </body></html>`);
+  win.document.close();
+}
+
+function exportExcel(){
+  const range=getDateRange();
+  if(!range){toast('Pilih periode terlebih dahulu','warn');return;}
+  const inRange=filterByDate(state.orders,range);
+  const s=computeStats(inRange);
+  const h=['Waktu','No. Pesanan','Username','Status','Produk','Nominal'];
+  const rows=inRange.map(o=>{
+    const p=Array.isArray(o.produk)?o.produk.join(' | '):(o.produk||'');
+    return [o.waktu||'',o.no_pesanan||'',o.username||'',o.status_aksi||'',p,o.nominal||0]
+      .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');
+  });
+  const summary=[
+    `"LAPORAN KEUANGAN — PENA DIGITAL STORE"`,
+    `"Periode","${range.label}"`,
+    `"Omzet Kotor","${s.omzetKotor}"`,
+    `"Total Refund","${s.totalRefund}"`,
+    `"Omzet Bersih","${s.omzetBersih}"`,
+    `"Pesanan Dibatalkan","${s.batal.length}"`,
+    `""`,
+    h.map(v=>`"${v}"`).join(','),
+    ...rows,
+  ];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+summary.join('\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`laporan-keuangan-${range.label.replace(/[^a-z0-9]/gi,'-')}.csv`;
+  a.click();
+  toast('Excel (CSV) diekspor','ok');
+}
+
+async function fetchData(silent=false){
+  if(!state.url){$('#no-config-banner').classList.remove('hidden');renderSkeletons();return;}
+  $('#no-config-banner').classList.add('hidden');
+  if(state.loading) return;
+  state.loading=true;
+  if(!silent) $('#refresh-icon').classList.add('spin');
+  try{
+    const res=await fetch(state.url+'?source=shopee',{method:'GET',redirect:'follow'});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const orders=Array.isArray(data)?data:Array.isArray(data.orders)?data.orders:Array.isArray(data.data)?data.data:[];
+    
+    state.orders=orders; 
+    state.products=data.products || []; 
+    state.lastSync=new Date();
+    
+    renderStats(orders); applyFilter(); updateSyncLabel();
+    if(state.activeTab==='keuangan') renderKeuangan();
+    if(state.activeTab==='produk')   renderProduk();
+    $('#live-indicator').classList.remove('hidden');
+    $('#live-indicator').classList.add('flex');
+    $('#table-footer-time').textContent='Diperbarui: '+fmtDate(state.lastSync.toISOString());
+    if(!silent) toast(orders.length+' pesanan dimuat','ok');
+  } catch(err){
+    if(!silent) toast('Gagal: '+err.message,'err');
+    $('#table-footer-time').textContent='Gagal — '+new Date().toLocaleTimeString('id-ID');
+  } finally{state.loading=false;$('#refresh-icon').classList.remove('spin');}
+}
+function renderSkeletons(){
+  $('#orders-tbody').innerHTML=[1,2,3].map(i=>`<tr><td colspan="7" style="opacity:${1-i*.25}"><div class="skeleton h-8 my-2 mx-3 rounded-lg"></div></td></tr>`).join('');
+}
+function updateSyncLabel(){
+  const el=$('#last-sync-label');
+  if(el&&state.lastSync) el.textContent=fmtRel(state.lastSync);
+}
+function startAutoRefresh(){
+  if(state.autoTimer) clearInterval(state.autoTimer);
+  if(!state.interval||state.interval<=0) return;
+  state.autoTimer=setInterval(()=>fetchData(true),state.interval*1000);
+  setInterval(updateSyncLabel,10000);
+}
+
+/* ===== SETTINGS ===== */
+function loadSettings(){
+  state.url     =localStorage.getItem(LS_URL)||'';
+  state.interval=parseInt(localStorage.getItem(LS_INTERVAL)||'60',10);
+  const ui=$('#settings-url-input'),si=$('#settings-interval'),sd=$('#saved-url-display');
+  if(ui) ui.value=state.url;
+  if(si) si.value=String(state.interval);
+  if(sd) sd.textContent=state.url||'Belum dikonfigurasi';
+}
+function saveSettings(){
+  const v=$('#settings-url-input').value.trim();
+  const iv=parseInt($('#settings-interval').value||'60',10);
+  if(v&&!v.includes('/exec')){showSettingsStatus('URL harus berakhiran /exec','err');return;}
+  state.url=v; state.interval=iv;
+  localStorage.setItem(LS_URL,v); localStorage.setItem(LS_INTERVAL,String(iv));
+  $('#saved-url-display').textContent=v||'Belum dikonfigurasi';
+  closeSettings(); toast('Pengaturan tersimpan','ok');
+  startAutoRefresh(); fetchData();
+}
+async function testConnection(){
+  const v=$('#settings-url-input').value.trim();
+  if(!v){showSettingsStatus('Masukkan URL terlebih dahulu','warn');return;}
+  showSettingsStatus('Menguji koneksi...','info');
+  try{
+    const res=await fetch(v+'?source=shopee',{method:'GET',redirect:'follow'});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    const cnt=Array.isArray(data)?data.length:Array.isArray(data.orders)?data.orders.length:'?';
+    showSettingsStatus(`✓ Berhasil — ${cnt} data ditemukan`,'ok');
+  } catch(err){showSettingsStatus('✗ Gagal: '+err.message,'err');}
+}
+function showSettingsStatus(msg,kind){
+  const el=$('#settings-status');
+  const c={ok:'bg-emerald-950 border border-emerald-800 text-emerald-400',err:'bg-rose-950 border border-rose-900 text-rose-400',
+           warn:'bg-amber-950 border border-amber-800 text-amber-400',info:'bg-slate-900 border border-slate-700 text-slate-400'};
+  el.className='rounded-xl px-4 py-3 text-xs font-medium '+(c[kind]||c.info);
+  el.textContent=msg; el.classList.remove('hidden');
+}
+function openSettings(){loadSettings();$('#settings-status').classList.add('hidden');$('#modal-settings').classList.remove('hidden');$('#modal-settings').classList.add('flex');}
+function closeSettings(){$('#modal-settings').classList.add('hidden');$('#modal-settings').classList.remove('flex');}
+
+/* ===== TAB SWITCHING ===== */
+function switchTab(tab){
+  state.activeTab=tab;
+  ['monitor','keuangan','produk'].forEach(t=>{
+    $('#tab-'+t).classList.toggle('hidden',t!==tab);
+  });
+  $$('.main-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  if(tab==='keuangan') renderKeuangan();
+  if(tab==='produk')   renderProduk();
+}
+
+/* ===== DATE QUICK FILTER ===== */
+function setDateQuick(dq){
+  state.dateQuick=dq;
+  $$('[data-dq]').forEach(b=>b.classList.toggle('active',b.dataset.dq===dq));
+  ['custom-day','custom-month','custom-year'].forEach(id=>{
+    const el=$('#date-'+id);
+    if(el) el.classList.toggle('hidden',dq!==id);
+  });
+  renderKeuangan();
+}
+
+/* ===== POPULATE YEAR SELECTS ===== */
+function populateYears(){
+  const now=new Date().getFullYear();
+  const years=[];
+  for(let y=now;y>=now-5;y--) years.push(y);
+  ['input-custom-month-y','input-custom-year'].forEach(id=>{
+    const el=$(('#'+id));
+    if(!el) return;
+    el.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+    el.value=String(now);
+  });
+}
+
+/* ===== DEMO DATA ===== */
+function loadDemo(){
+  const now=new Date();
+  const today=(d,h=9)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h).toISOString();
+  const d=[
+    {waktu:today(now,8),no_pesanan:'250613ABCDE001',username:'budi_guru',  status_aksi:STATUS.VALID,  nominal:75000, produk:['PAG P PANCASILA,KLS 6 SMT 1 & 2','PAG MATEMATIKA,KLS 6 SMT 1 & 2']},
+    {waktu:today(now,9),no_pesanan:'250613ABCDE002',username:'siti_pgsd',  status_aksi:STATUS.VALID,  nominal:150000,produk:['PAG IPAS,KLS 6 SMT 1 & 2','PAG BHS INDONESIA,KLS 6 SMT 1 & 2','PAG IPS,KLS 5']},
+    {waktu:today(now,10),no_pesanan:'250613ABCDE003',username:'pak_rahman',status_aksi:STATUS.PENGAJ, nominal:50000, produk:['PAG MTK,KELAS 7']},
+    {waktu:today(now,11),no_pesanan:'250613ABCDE003',username:'pak_rahman',status_aksi:STATUS.REFUND, nominal:50000, produk:['PAG MTK,KELAS 7']},
+    {waktu:today(now,12),no_pesanan:'250613ABCDE004',username:'ibu_dewi',  status_aksi:STATUS.VALID,  nominal:225000,produk:['PAG FISIKA,KLS 11','PAG KIMIA,KLS 11','PAG MTK,KLS 12','PAG B.INGG,KLS 12']},
+    {waktu:today(now,13),no_pesanan:'250613ABCDE005',username:'andi_smp',  status_aksi:STATUS.BATAL,  nominal:75000, produk:['PAG IPS,KELAS 8']},
+    {waktu:today(now,14),no_pesanan:'250613ABCDE006',username:'rini_sd',   status_aksi:STATUS.VALID,  nominal:100000,produk:['PAG MATEMATIKA,KLS 6 SMT 1 & 2']},
+  ];
+  state.orders=d; state.lastSync=new Date();
+  renderStats(d); applyFilter();
+  $('#live-indicator').classList.remove('hidden');
+  $('#live-indicator').classList.add('flex');
+  $('#last-sync-label').textContent='Data demo';
+  $('#table-footer-time').textContent='Demo mode · Konfigurasi endpoint untuk data nyata';
+}
+
+/* ===== INIT ===== */
+function init(){
+  loadSettings();
+  populateYears();
+
+  $$('.main-tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+  $$('.filter-pill').forEach(b=>b.addEventListener('click',()=>{
+    $$('.filter-pill').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); state.filter=b.dataset.filter; applyFilter();
+  }));
+
+  $('#search-input').addEventListener('input',e=>{state.search=e.target.value;applyFilter();});
+
+  $$('[data-dq]').forEach(b=>b.addEventListener('click',()=>setDateQuick(b.dataset.dq)));
+
+  $('#input-custom-day').addEventListener('change',e=>{state.customDay=e.target.value;renderKeuangan();});
+  $('#input-custom-month-m').addEventListener('change',e=>{state.customMonth=parseInt(e.target.value);renderKeuangan();});
+  $('#input-custom-month-y').addEventListener('change',e=>{state.customMonthYear=parseInt(e.target.value);renderKeuangan();});
+  $('#input-custom-year').addEventListener('change',e=>{state.customYear=parseInt(e.target.value);renderKeuangan();});
+
+  $('#refresh-btn').addEventListener('click',()=>fetchData(false));
+  $('#export-csv-btn').addEventListener('click',exportCsv);
+  $('#export-pdf-btn').addEventListener('click',exportPdf);
+  $('#export-xls-btn').addEventListener('click',exportExcel);
+
+  $('#open-settings-btn').addEventListener('click',openSettings);
+  $('#close-settings-btn').addEventListener('click',closeSettings);
+  $('#banner-settings-btn').addEventListener('click',openSettings);
+  $('#save-settings-btn').addEventListener('click',saveSettings);
+  $('#test-connection-btn').addEventListener('click',testConnection);
+  $('#modal-settings').addEventListener('click',e=>{if(e.target===$('#modal-settings'))closeSettings();});
+
+  $('#close-override-btn').addEventListener('click',closeOverride);
+  $('#cancel-override-btn').addEventListener('click',closeOverride);
+  $('#save-override-btn').addEventListener('click',saveOverride);
+  $('#modal-override').addEventListener('click',e=>{if(e.target===$('#modal-override'))closeOverride();});
+
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeOverride();closeDelivery();}});
+
+  // Event Delivery System (Chat & Email)
+  const btnCopyChat = document.getElementById('btn-copy-chat');
+  if (btnCopyChat) {
+    btnCopyChat.addEventListener('click', () => {
+      if(delivState.cart.length === 0) return toast('Pilih minimal 1 produk!', 'warn');
+      navigator.clipboard.writeText($('#deliv-chat-text').value).then(() => toast('Teks Chat berhasil disalin!', 'ok'));
+    });
+  }
+
+  const btnSendEmail = document.getElementById('btn-send-email');
+  if (btnSendEmail) {
+    btnSendEmail.addEventListener('click', async () => {
+      if(delivState.cart.length === 0) return toast('Pilih minimal 1 produk!', 'warn');
+      const email = $('#deliv-email-input').value.trim();
+      if (!email || !email.includes('@')) return toast('Masukkan email pembeli yang valid!', 'warn');
+
+      const ori = btnSendEmail.innerHTML;
+      btnSendEmail.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 spin"></i> Mengirim...`;
+      btnSendEmail.disabled = true;
+
+      let rows = '';
+      delivState.cart.forEach((c, i) => {
+        const manTag = c.isManual ? ' <span style="font-size:10px;color:#f59e0b;border:1px solid #fcd34d;padding:1px 4px;border-radius:4px;">Manual</span>' : '';
+        rows += `<p style="margin:8px 0;"><strong>📌 ${i+1}. ${c.label}</strong>${manTag}<br/><a href="${c.url}" style="color:#4f46e5;">${c.url}</a></p>`;
+      });
+
+      const htmlBody = `
+      <div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#334155;">
+        <p>Assalamu'alaikum, Bapak/Ibu Guru yang terhormat! 👩‍🏫</p>
+        <p>Terima kasih sudah mempercayai <strong>Pena Digital Store</strong>. Berikut link produk yang Bapak/Ibu pesan:</p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:16px 0;">
+          ${rows}
+        </div>
+        <p><strong>📋 Catatan Penting:</strong><br/>
+        • Klik "Pesanan Diterima" di Shopee setelah 5 jam<br/>
+        • Berikan ulasan ⭐⭐⭐⭐⭐ agar link dapat diakses selamanya<br/>
+        • Jika ada kendala, hubungi kami di WhatsApp: <strong>0822-2822-5791</strong></p>
+        <p style="color:#64748b;font-size:12px;">— Pena Digital Store</p>
+      </div>`;
+
+      try {
+        await fetch(state.url, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'kirim_email_manual', email, subject: `📦 [Pena Digital Store] Link Produk Pesanan #${delivState.order.no_pesanan}`, htmlBody })
+        });
+        toast(`Email terkirim ke ${email}`, 'ok');
+        closeDelivery();
+      } catch (e) { toast('Gagal mengirim email', 'err'); } 
+      finally { btnSendEmail.innerHTML = ori; btnSendEmail.disabled = false; lucide.createIcons({ nodes: [btnSendEmail] }); }
+    });
+  }
+
+  if(state.url){fetchData();startAutoRefresh();}
+  else{loadDemo();$('#no-config-banner').classList.remove('hidden');}
+
+  lucide.createIcons();
+}
+
+document.addEventListener('DOMContentLoaded',init);
+})();
+</script>
+</body>
+</html>

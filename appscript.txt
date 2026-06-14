@@ -1,0 +1,297 @@
+/* =====================================================================
+ * Pena Digital Store — Apps Script Backend (Versi Final Matriks Manual)
+ * ===================================================================== */
+
+var SHEET_PRODUCTS = "Products_Data";
+var SHEET_KASIR    = "Antrean_Pesanan";
+var SHEET_SHOPEE   = "Pesanan_Shopee";
+var SHEET_ERROR    = "Log_Error";
+
+/* ============================== ROUTER GET & POST ============================== */
+function doGet(e) {
+  try {
+    if (e.parameter.source === 'shopee') {
+      return _jsonOut(_getShopeeData());
+    }
+    return ContentService.createTextOutput("Backend Pena Digital Store Aktif").setMimeType(ContentService.MimeType.TEXT);
+  } catch(err) {
+    _logError(err);
+    return _jsonOut({ error: err.toString() });
+  }
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+
+    // 1. Sinkronisasi Data Pesanan & Produk ke Dashboard
+    if (payload.action === 'get_shopee_data') {
+      return _jsonOut(_getShopeeData());
+    }
+
+    // 2. Sinkronisasi Database Produk dari Web Kasir
+    if (payload.action === 'sync_products') {
+      return _syncProducts(payload.products);
+    }
+
+    // 3. Update Status Manual dari Ikon Pensil di Dashboard
+    if (payload.action === 'update_status') {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName(SHEET_SHOPEE);
+      var data = sheet.getRange(2, 3, sheet.getLastRow() - 1, 1).getValues(); 
+
+      for (var i = data.length - 1; i >= 0; i--) {
+        if (data[i][0] === payload.no_pesanan) {
+          var baris = i + 2;
+          sheet.getRange(baris, 5).setValue(payload.status_baru); 
+          if (payload.nominal > 0) {
+            sheet.getRange(baris, 6).setValue(payload.nominal);   
+          }
+          return _jsonOut({ status: "ok", message: "Status diperbarui" });
+        }
+      }
+      return _jsonOut({ error: "Pesanan tidak ditemukan" });
+    }
+
+    // 4. Pengiriman Email Manual via Pop-up Matriks
+    if (payload.action === 'kirim_email_manual') {
+      MailApp.sendEmail({
+        to: payload.email,
+        subject: payload.subject,
+        htmlBody: payload.htmlBody
+      });
+      return _jsonOut({ status: 'ok', message: 'Email berhasil dikirim!' });
+    }
+
+    // Default: Eksekusi Kirim Email Web Kasir Lama
+    return _sendOrderEmail(payload); 
+    
+  } catch(err) {
+    _logError(err);
+    return _jsonOut({ error: err.toString() });
+  }
+}
+
+/* ============================== PENGAMBIL DATA UTAMA ============================== */
+function _getShopeeData() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheetShopee = _ensureShopeeSheet(ss);
+  var sheetProd = ss.getSheetByName(SHEET_PRODUCTS);
+
+  // 1. Ambil JSON Produk secara utuh (Raw) untuk digambar menjadi Matriks di HTML
+  var productsList = [];
+  if (sheetProd && sheetProd.getLastRow() >= 2) {
+    var rawProd = sheetProd.getRange(2, 1, sheetProd.getLastRow() - 1, 1).getValues();
+    productsList = rawProd.map(function(r) {
+      try { return JSON.parse(r[0]); } catch(err) { return null; }
+    }).filter(Boolean);
+  }
+
+  if (sheetShopee.getLastRow() < 2) {
+    return { status: "success", orders: [], products: productsList };
+  }
+
+  // 2. Ambil Riwayat Pesanan (Dibatasi 300 transaksi terakhir agar web ringan)
+  var limit = 300;
+  var startRow = Math.max(2, sheetShopee.getLastRow() - limit + 1);
+  var numRows = sheetShopee.getLastRow() - startRow + 1;
+  var data = sheetShopee.getRange(startRow, 1, numRows, 7).getValues();
+
+  var orders = data.map(function(row) {
+    return {
+      id: row[0],
+      waktu: row[1] instanceof Date ? row[1].toISOString() : String(row[1]),
+      no_pesanan: row[2],
+      username: row[3],
+      status_aksi: row[4],
+      nominal: Number(row[5]) || 0,
+      produk: row[6] ? row[6].toString().split(" | ") : []
+    };
+  });
+
+  return {
+    status: "success",
+    orders: orders.reverse(),
+    products: productsList
+  };
+}
+
+/* ==================== CRON: PARSING EMAIL SHOPEE ==================== */
+function parseShopeeEmail() {
+  var labelTarget = 'Shopee-Order';
+  var threads = GmailApp.search('label:' + labelTarget + ' is:unread');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheetShopee = _ensureShopeeSheet(ss);
+
+  if (threads.length === 0) return;
+
+  var existing = _getExistingOrderIds(sheetShopee);
+
+  for (var i = 0; i < threads.length; i++) {
+    var messages = threads[i].getMessages();
+    for (var j = 0; j < messages.length; j++) {
+      var msg = messages[j];
+      var body = msg.getPlainBody();
+      var subject = msg.getSubject();
+
+      if (!body || body.trim() === '') continue;
+
+      var orderData = _parseOneEmail(subject, body);
+      if (!orderData) continue;
+
+      var dupKey = orderData.no_pesanan + '|' + orderData.status_aksi;
+      if (existing[dupKey]) continue;
+
+      sheetShopee.appendRow([
+        orderData.id_transaksi,
+        orderData.tanggal_update,
+        orderData.no_pesanan,
+        orderData.username_pembeli,
+        orderData.status_aksi,
+        orderData.nominal,
+        orderData.detail_produk,
+        subject
+      ]);
+
+      existing[dupKey] = true;
+    }
+    threads[i].markRead();
+  }
+}
+
+function _parseOneEmail(subject, body) {
+  var orderData = {
+    id_transaksi: Utilities.getUuid(),
+    tanggal_update: new Date(),
+    no_pesanan: '',
+    username_pembeli: '',
+    status_aksi: '',
+    nominal: 0,
+    detail_produk: ''
+  };
+
+  var matchId = subject.match(/#([A-Z0-9]{10,})/i);
+  if (!matchId) {
+    matchId = body.match(/[Pp]esanan\s+#([A-Z0-9]{10,})/i) || body.match(/Pengembalian\s+(?:Barang\/Dana|Dana)\s+([A-Z0-9]{10,})/i);
+  }
+  orderData.no_pesanan = matchId ? matchId[1].trim() : '';
+
+  if (subject.toLowerCase().includes('siap dikirim') || (body.includes('Pembayaran pesanan') && body.includes('telah dikonfirmasi'))) {
+    orderData.status_aksi = 'PEMBAYARAN_VALID';
+    var mUser = body.match(/kirimkan pesanan ke\s+([a-zA-Z0-9_.]+)/i) || body.match(/ke\s+([a-zA-Z0-9_.]+)\.\s*Pembeli/i);
+    orderData.username_pembeli = mUser ? mUser[1].trim() : 'Pembeli Shopee';
+
+    var mNom = body.match(/Total\s*Pembayaran[:\s]*Rp\s*([\d.,]+)/i);
+    orderData.nominal = mNom ? _parseRupiah(mNom[1]) : 0;
+
+    var produkList = [];
+    var rxVar = /Variasi:\s*([^\n\r]+)/g;
+    var mv;
+    while ((mv = rxVar.exec(body)) !== null) produkList.push(mv[1].trim());
+
+    if (produkList.length === 0) {
+      var rxProd = /\[([^\]]+)\]/g;
+      var mp;
+      while ((mp = rxProd.exec(body)) !== null) produkList.push('[' + mp[1] + ']');
+    }
+    orderData.detail_produk = produkList.length > 0 ? produkList.join(' | ') : 'Produk Digital';
+
+  } else if (subject.toLowerCase().includes('dibatalkan') || body.includes('telah dibatalkan oleh')) {
+    orderData.status_aksi = 'PESANAN_DIBATALKAN';
+    var mCancel = body.match(/dibatalkan oleh\s+([a-zA-Z0-9_.]+)/i);
+    orderData.username_pembeli = mCancel ? mCancel[1].trim() : 'Pembeli';
+    orderData.nominal = 0;
+    orderData.detail_produk = 'Pesanan dibatalkan';
+
+  } else if (body.includes('telah mengajukan Pengembalian') || body.includes('mengajukan permintaan Pengembalian')) {
+    orderData.status_aksi = 'PENGAJUAN_PENGEMBALIAN';
+    var mRef = body.match(/([a-zA-Z0-9_.]+)\s+telah mengajukan\s+(?:Pengembalian|permintaan)/i);
+    orderData.username_pembeli = mRef ? mRef[1].trim() : 'Pembeli';
+    var mAlasan = body.match(/dengan alasan\s+([^\n\r.]+)/i);
+    orderData.detail_produk = mAlasan ? 'Alasan: ' + mAlasan[1].trim() : 'Pengajuan pengembalian';
+    orderData.nominal = 0;
+
+  } else if (body.includes('Pengembalian Dana') && body.includes('telah disetujui')) {
+    orderData.status_aksi = 'REFUND_DISETUJUI';
+    var mApproved = body.match(/dari\s+([a-zA-Z0-9_.]+)\s+telah disetujui/i);
+    orderData.username_pembeli = mApproved ? mApproved[1].trim() : 'Pembeli';
+    var mRefNom = body.match(/mengembalikan\s+dana\s+Rp\s*([\d.,]+)/i);
+    orderData.nominal = mRefNom ? _parseRupiah(mRefNom[1]) : 0;
+    orderData.detail_produk = 'Refund disetujui';
+  } else {
+    return null;
+  }
+
+  if (!orderData.no_pesanan) return null;
+  return orderData;
+}
+
+/* ============================== FUNGSI PENDUKUNG (UTILITIES) ============================== */
+function _syncProducts(products) {
+  if (!products || !Array.isArray(products)) {
+    return ContentService.createTextOutput('Error: products harus berupa array').setMimeType(ContentService.MimeType.TEXT);
+  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_PRODUCTS);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_PRODUCTS);
+    sheet.appendRow(['JSON']);
+    sheet.getRange(1,1).setFontWeight('bold').setBackground('#e2e8f0');
+    sheet.setFrozenRows(1);
+  }
+  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow()-1, 1).clearContent();
+  if (products.length > 0) {
+    var rows = products.map(function(p) { return [JSON.stringify(p)]; });
+    sheet.getRange(2, 1, rows.length, 1).setValues(rows);
+  }
+  return _jsonOut({ status: 'ok', synced: products.length });
+}
+
+function _sendOrderEmail(payload) {
+  // Kompatibilitas Web Kasir Lama
+  var customerEmail = payload.customer.email;
+  var productName = payload.product;
+  var items = payload.items;
+  var rowDim = (payload.schema && payload.schema.rowDim) ? payload.schema.rowDim : 'row';
+  var colDim = (payload.schema && payload.schema.colDim) ? payload.schema.colDim : 'col';
+
+  var daftarLinkHtml = '';
+  items.forEach(function(it, index) {
+    daftarLinkHtml += "<p style='margin:6px 0;'><strong>📌 " + (index+1) + ". " + it[rowDim] + " — " + it[colDim] + ":</strong><br/><a href='" + it.url + "' style='color:#4f46e5;'>" + it.url + "</a></p>";
+  });
+
+  var emailBody = "<div style='font-family:Arial,sans-serif;font-size:14px;color:#334155;'><p>Assalamu'alaikum, Bapak/Ibu Guru! 👩‍🏫👨‍🏫</p><p>Berikut link file produk yang dipesan:</p><div style='background:#f8fafc;border:1px solid #e2e8f0;padding:15px;margin:15px 0;'>" + daftarLinkHtml + "</div><p><strong>📁 Keterangan:</strong><br>• MOHON KLIK PESANAN DITERIMA SETELAH 1X24 JAM<br>• Berikan ulasan bintang 5<br>• Kendala? WA: 0822-2822-5791</p></div>";
+
+  MailApp.sendEmail({ to: customerEmail, subject: "📦 [Pena Digital Store] Akses Link Download " + productName, htmlBody: emailBody });
+  return _jsonOut({ status: 'ok', message: 'Email terkirim ke ' + customerEmail });
+}
+
+function _ensureShopeeSheet(ss) {
+  var sheet = ss.getSheetByName(SHEET_SHOPEE);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_SHOPEE);
+    sheet.appendRow(['ID Transaksi','Tanggal Update','No Pesanan','Username Pembeli','Status Aksi','Nominal','Detail Produk','Subjek Email']);
+    sheet.getRange(1,1,1,8).setFontWeight('bold').setBackground('#e2e8f0');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function _getExistingOrderIds(sheet) {
+  var existing = {};
+  if (sheet.getLastRow() < 2) return existing;
+  var data = sheet.getRange(2, 3, sheet.getLastRow()-1, 3).getValues();
+  data.forEach(function(row) { existing[row[0] + '|' + row[2]] = true; });
+  return existing;
+}
+
+function _parseRupiah(str) { return Number(String(str).replace(/[.,]/g, '')) || 0; }
+function _jsonOut(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function _logError(err) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var errSheet = ss.getSheetByName(SHEET_ERROR);
+    if (!errSheet) { errSheet = ss.insertSheet(SHEET_ERROR); errSheet.appendRow(['Waktu','Error']); }
+    errSheet.appendRow([new Date(), err.toString()]);
+  } catch(e) {}
+}

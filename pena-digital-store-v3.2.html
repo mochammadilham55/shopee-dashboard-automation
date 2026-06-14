@@ -1,0 +1,1994 @@
+<!doctype html>
+<html lang="id" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#020617" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Pena Digital Store v3.0 — All-Local Dynamic Product Matrix Engine</title>
+
+<!-- Tailwind Play CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'Courier New', 'ui-monospace', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --accent: 99 102 241; /* indigo-500 default */
+  }
+  html, body { background:#020617; color:#cbd5e1; font-family:'Inter', sans-serif; }
+  body { overflow:hidden; -webkit-tap-highlight-color: transparent; }
+  /* iOS safe area + dvh fix */
+  .h-screen-dvh { height: 100vh; height: 100dvh; }
+  /* Improve touch targets */
+  button, [role="tab"] { touch-action: manipulation; }
+
+  /* ============== MOBILE VIEW SWITCHER ============== */
+  @media (max-width: 767px) {
+    body[data-mview="products"] .panel-center,
+    body[data-mview="products"] .panel-right,
+    body[data-mview="matrix"]   .panel-sidebar,
+    body[data-mview="matrix"]   .panel-right,
+    body[data-mview="panel"]    .panel-sidebar,
+    body[data-mview="panel"]    .panel-center {
+      display: none !important;
+    }
+    .panel-sidebar, .panel-center, .panel-right {
+      grid-column: span 12 / span 12 !important;
+      border-left: none !important;
+      border-right: none !important;
+    }
+    /* Sembunyikan tabel di mobile */
+    .matrix-wrap { display: none !important; }
+    /* Tampilkan accordion di mobile */
+    .mobile-accordion { display: flex !important; }
+    /* Modal full-screen */
+    .modal-sheet {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 100dvh;
+      height: 100dvh;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      overflow-y: auto;
+    }
+    .modal-host { padding: 0 !important; }
+    .mob-tight-px { padding-left: 14px !important; padding-right: 14px !important; }
+    /* Input lebih besar di mobile */
+    .inp { padding: 13px 14px !important; font-size: 15px !important; }
+    /* Toast di atas nav bar */
+    #toast-host { bottom: calc(68px + env(safe-area-inset-bottom)) !important; }
+  }
+
+  /* ============== MOBILE ACCORDION ============== */
+  /* Accordion wrapper — hidden di desktop, flex di mobile */
+  .mobile-accordion {
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    padding: 10px 10px 80px 10px; /* padding bawah agar tidak ketutup nav */
+  }
+
+  /* Satu section per Pelajaran (dim1 tag) */
+  .macc-section { border-radius: 12px; overflow: hidden; margin-bottom: 6px; border: 1px solid #1e293b; }
+
+  /* Header accordion (judul pelajaran) */
+  .macc-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 14px;
+    background: #0b1220;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    gap: 10px;
+  }
+  .macc-header:active { background: #0f172a; }
+  .macc-title {
+    font-size: 13px; font-weight: 700; color: #e2e8f0;
+    text-transform: uppercase; letter-spacing: .04em;
+    flex: 1; min-width: 0;
+  }
+  .macc-badge {
+    font-size: 10px; font-weight: 600; padding: 2px 7px;
+    border-radius: 999px; background: rgb(var(--accent)/0.15);
+    color: rgb(var(--accent)); border: 1px solid rgb(var(--accent)/0.25);
+    white-space: nowrap;
+  }
+  .macc-chevron {
+    width: 16px; height: 16px; color: #64748b;
+    transition: transform .2s ease;
+    flex-shrink: 0;
+  }
+  .macc-section.is-open .macc-chevron { transform: rotate(180deg); }
+
+  /* Body accordion */
+  .macc-body {
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+    background: #0f172a;
+  }
+  .macc-section.is-open .macc-body { display: flex; }
+
+  /* Satu baris per Kelas (dim2 tag) */
+  .macc-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 13px 14px;
+    background: #0f172a;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .12s ease;
+    min-height: 52px;
+    border-top: 1px solid #1e293b;
+  }
+  .macc-row:active { background: #162032; }
+  .macc-row.is-empty { opacity: .45; cursor: default; }
+  .macc-row.is-checked { background: rgb(var(--accent)/0.1); }
+  .macc-row.is-checked:active { background: rgb(var(--accent)/0.18); }
+
+  /* Dot warna produk */
+  .macc-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* Label kelas */
+  .macc-label {
+    flex: 1; min-width: 0;
+    font-size: 13px; font-weight: 500; color: #e2e8f0;
+  }
+
+  /* Checkbox visual */
+  .macc-chk {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    border: 1.5px solid #334155; background: #0b1220;
+    display: flex; align-items: center; justify-content: center;
+    transition: .15s ease;
+  }
+  .macc-row.is-checked .macc-chk {
+    background: rgb(var(--accent));
+    border-color: rgb(var(--accent));
+    color: #fff;
+  }
+  .macc-row.is-empty .macc-chk {
+    border-style: dashed;
+    border-color: #1e293b;
+  }
+  /* Mobile bottom nav button states */
+  .mnav-btn { transition: color .15s ease, background-color .15s ease; }
+  .mnav-btn[aria-current="page"] {
+    color: rgb(var(--accent));
+    background-color: rgb(var(--accent) / 0.08);
+  }
+  .mnav-btn[aria-current="page"] .mnav-icon {
+    background-color: rgb(var(--accent));
+    color: #fff;
+  }
+  .mnav-icon {
+    width:28px; height:28px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    background:#0b1220; color:#94a3b8;
+    transition:.15s ease;
+  }
+
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-track { background:#0f172a; }
+  ::-webkit-scrollbar-thumb { background:#1e293b; border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover { background:#334155; }
+
+  .accent-bg    { background-color: rgb(var(--accent)); }
+  .accent-bg-10 { background-color: rgb(var(--accent) / 0.10); }
+  .accent-bg-15 { background-color: rgb(var(--accent) / 0.15); }
+  .accent-bg-20 { background-color: rgb(var(--accent) / 0.20); }
+  .accent-text  { color: rgb(var(--accent)); }
+  .accent-border{ border-color: rgb(var(--accent)); }
+  .accent-shadow{ box-shadow: 0 10px 30px -10px rgb(var(--accent) / 0.45); }
+
+  .tab-btn { transition: color .18s ease, border-color .18s ease, background-color .18s ease; }
+  .tab-btn[aria-selected="true"] {
+    color: rgb(var(--accent));
+    border-color: rgb(var(--accent));
+    background-color: rgb(var(--accent) / 0.08);
+  }
+
+  /* Matrix */
+  .matrix-wrap { position:relative; overflow:auto; max-height: calc(100vh - 230px); }
+  .matrix-table { border-collapse: separate; border-spacing:0; width:max-content; min-width:100%; }
+  .matrix-table th, .matrix-table td {
+    border-right:1px solid #1e293b;
+    border-bottom:1px solid #1e293b;
+    padding:0; height:50px; min-width:170px; background:#0f172a;
+  }
+  .matrix-table thead th {
+    position:sticky; top:0; z-index:30; background:#0b1220;
+    font-weight:600; color:#e2e8f0; padding:10px 14px; text-align:left;
+    white-space:nowrap; font-size:12px; letter-spacing:.02em; text-transform:uppercase;
+  }
+  .matrix-table tbody td.col-row,
+  .matrix-table thead th.col-corner {
+    position:sticky; left:0; z-index:20; background:#0b1220;
+  }
+  .matrix-table thead th.col-corner { z-index:40; min-width:220px; }
+  .matrix-table tbody td.col-row {
+    padding:10px 14px; font-weight:600; color:#e2e8f0; white-space:nowrap; font-size:13px;
+  }
+
+  /* Cells */
+  .cell-shell { position:relative; width:100%; height:100%; }
+  .matrix-cell {
+    display:flex; align-items:center; justify-content:center; width:100%; height:100%;
+    cursor:pointer; transition: background-color .15s ease;
+    user-select:none;
+  }
+  .matrix-cell.is-empty {
+    cursor:pointer;
+  }
+  .matrix-cell.is-empty:hover {
+    background: rgb(var(--accent) / 0.06);
+  }
+  .matrix-cell.is-active:hover { background: rgb(var(--accent) / 0.08); }
+  .matrix-cell.is-checked { background: rgb(var(--accent) / 0.22); }
+  .matrix-cell.is-checked:hover { background: rgb(var(--accent) / 0.30); }
+
+  .chk-box {
+    width:24px; height:24px; border-radius:7px; display:flex; align-items:center; justify-content:center;
+    border:1px solid #334155; background:#0b1220; transition:.15s ease;
+  }
+  .matrix-cell.is-active .chk-box { border-color:#475569; }
+  .matrix-cell.is-active:hover .chk-box { border-color: rgb(var(--accent)); }
+  .matrix-cell.is-checked .chk-box {
+    background: rgb(var(--accent));
+    border-color: rgb(var(--accent));
+    color:#fff;
+  }
+  .chk-icon { width:14px; height:14px; }
+
+  .empty-cell-btn {
+    border: 1px dashed #334155;
+    color: #64748b;
+    background: transparent;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:.15s ease;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .empty-cell-btn:hover { border-color: rgb(var(--accent)); color: rgb(var(--accent)); background: rgb(var(--accent)/0.05); }
+
+  .cell-edit-btn {
+    position:absolute; top:6px; right:6px; opacity:0; transition:.15s ease;
+    width:22px; height:22px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    background:#0b1220; border:1px solid #1e293b; color:#94a3b8;
+  }
+  .cell-shell:hover .cell-edit-btn { opacity:1; }
+  .cell-edit-btn:hover { color:#fff; border-color: rgb(var(--accent)); }
+
+  .cell-input-row {
+    display:flex; align-items:center; gap:6px;
+    padding: 8px;
+  }
+  .cell-input-row input {
+    flex:1; min-width:0; background:#020617; border:1px solid rgb(var(--accent)); border-radius:6px;
+    color:#e2e8f0; font-size:12px; padding:6px 8px; outline:none;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .cell-input-row button {
+    background: rgb(var(--accent)); color:#fff;
+    border-radius:6px; padding:6px 8px; font-size:11px; font-weight:600;
+  }
+
+  /* Animations */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn .35s ease both; }
+
+  /* Terminal */
+  .term { background:#020617; color:#cbd5e1; font-family:'JetBrains Mono', monospace; font-size:12.5px; line-height:1.55; }
+  .term .ts { color:#64748b; }
+  .term .lvl-info  { color: rgb(var(--accent)); }
+  .term .lvl-ok    { color:#34d399; }
+  .term .lvl-warn  { color:#fbbf24; }
+  .term .lvl-err   { color:#f87171; }
+  .term .msg       { color:#e2e8f0; }
+
+  /* JSON */
+  .json-pre { font-family:'JetBrains Mono', monospace; font-size:12px; line-height:1.6; color:#e2e8f0; white-space:pre; }
+  .j-key   { color:#93c5fd; }
+  .j-str   { color:#86efac; }
+  .j-num   { color:#fcd34d; }
+  .j-bool  { color:#fda4af; }
+  .j-null  { color:#cbd5e1; }
+  .j-punc  { color:#64748b; }
+
+  /* Pill */
+  .pill {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 10px; border-radius:999px; font-size:12px;
+    border:1px solid #1e293b; background:#0b1220; color:#cbd5e1;
+    transition:.15s ease;
+  }
+  .pill:hover { border-color:#334155; color:#e2e8f0; }
+  .pill.is-on { background: rgb(var(--accent) / 0.15); color: rgb(var(--accent)); border-color: rgb(var(--accent) / 0.4); }
+
+  /* Inputs */
+  .inp {
+    width:100%; background:#0b1220; border:1px solid #1e293b; border-radius:10px;
+    padding:10px 12px; color:#e2e8f0; font-size:13px; outline:none; transition:.15s ease;
+  }
+  .inp:focus { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18); }
+  .inp::placeholder { color:#475569; }
+  .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; font-weight:600; margin-bottom:6px; display:block; }
+
+  /* Tag chip */
+  .chip-host {
+    background:#0b1220; border:1px solid #1e293b; border-radius:10px;
+    padding:6px; display:flex; flex-wrap:wrap; gap:6px;
+    min-height:46px;
+    align-items:center;
+  }
+  .chip-host:focus-within { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.18); }
+  .chip {
+    background: rgb(var(--accent) / 0.15); color: rgb(var(--accent));
+    border:1px solid rgb(var(--accent) / 0.3);
+    padding: 3px 4px 3px 10px; border-radius:999px;
+    font-size:12px; display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip button {
+    width:18px; height:18px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center;
+    color: rgb(var(--accent)); background: transparent;
+    transition:.15s ease;
+  }
+  .chip button:hover { background: rgb(var(--accent) / 0.25); color:#fff; }
+  .chip-input {
+    flex:1; min-width:120px;
+    background:transparent; border:none; outline:none;
+    color:#e2e8f0; font-size:13px; padding:4px 6px;
+  }
+
+  /* Product card */
+  .prod-card { transition:.18s ease; }
+  .prod-card:hover { transform: translateY(-1px); border-color:#334155; }
+  .prod-card.active { border-color: rgb(var(--accent)); background: rgb(var(--accent) / 0.06); }
+  .prod-dot { width:10px; height:10px; border-radius:999px; }
+
+  /* Modal */
+  .modal-backdrop { background: rgba(2,6,23,0.75); backdrop-filter: blur(6px); }
+
+  ::selection { background: rgb(var(--accent) / 0.45); color:#fff; }
+
+  .meter { height:4px; background:#1e293b; border-radius:999px; overflow:hidden; }
+  .meter > span { display:block; height:100%; background: rgb(var(--accent)); transition: width .35s ease; }
+
+  .hist-item { transition:.15s ease; }
+  .hist-item:hover { border-color:#334155; background:#0b1220; }
+
+  /* Tooltip-ish info for empty cell URL */
+  .empty-cell-hint {
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:#475569;
+  }
+
+  /* Hide native checkbox controls (used only for accessibility/label binding) */
+  .matrix-cell input[type="checkbox"] { display:none; }
+
+  /* On small screens make tap targets bigger inside cells */
+  @media (max-width: 767px) {
+    .empty-cell-btn { padding: 8px 12px; font-size: 12px; }
+    .chk-box { width: 26px; height: 26px; }
+    .cell-edit-btn { opacity: 1; width: 24px; height: 24px; }
+    .pill { padding: 8px 10px; font-size: 12px; }
+    .inp { padding: 12px 12px; font-size: 14px; }
+    .chip { padding-top:5px; padding-bottom:5px; font-size: 13px; }
+    .chip button { width:22px; height:22px; }
+    .chip-input { font-size: 14px; min-height: 28px; }
+  }
+</style>
+</head>
+<body class="font-sans antialiased text-slate-300 bg-slate-950" data-mview="matrix">
+
+<!-- ============================== APP SHELL ============================== -->
+<div id="app" class="h-screen-dvh w-screen flex flex-col">
+
+  <!-- TOP BAR -->
+  <header class="h-14 flex items-center justify-between px-4 sm:px-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur z-40">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-lg accent-bg flex items-center justify-center accent-shadow shrink-0">
+        <i data-lucide="feather" class="w-4 h-4 text-white"></i>
+      </div>
+      <div class="leading-tight min-w-0">
+        <div class="text-sm font-semibold text-slate-100 tracking-tight truncate">Pena Digital Store</div>
+        <div class="text-[10px] uppercase tracking-[0.18em] text-slate-500 hidden sm:block">All-Local Dynamic Matrix · v3.0</div>
+        <div class="text-[10px] uppercase tracking-[0.18em] text-slate-500 sm:hidden">v3.0</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="status-dot" class="pill"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span id="status-text" class="hidden sm:inline">Idle</span></span>
+      <button data-testid="open-settings-btn" id="open-settings-top" class="pill"><i data-lucide="settings-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline"> Settings</span></button>
+    </div>
+  </header>
+
+  <!-- 3-PANEL GRID -->
+  <main class="flex-1 grid grid-cols-12 gap-0 min-h-0">
+
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="panel-sidebar col-span-12 md:col-span-3 lg:col-span-2 border-r border-slate-800 bg-slate-950 flex flex-col min-h-0">
+      <div class="px-4 pt-4 pb-3 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-[0.18em] text-slate-500 font-semibold">Products</div>
+          <div class="text-xs text-slate-400 mt-0.5"><span id="product-count">0</span> registered</div>
+        </div>
+        <button data-testid="add-product-btn" id="add-product-btn" class="w-8 h-8 rounded-lg border border-slate-800 bg-slate-900 hover:border-slate-600 hover:text-white flex items-center justify-center transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div data-testid="product-list" id="product-list" class="flex-1 overflow-y-auto px-3 pb-3 space-y-2"></div>
+
+      <div class="border-t border-slate-800 p-3 space-y-2">
+        <button data-testid="settings-btn" id="open-settings-btn" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-900 hover:border-slate-600 transition group">
+          <div class="flex items-center gap-2">
+            <i data-lucide="settings-2" class="w-4 h-4 text-slate-400 group-hover:text-white"></i>
+            <span class="text-sm text-slate-200">Apps Script Endpoint</span>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+        </button>
+        <div class="text-[10px] text-slate-600 font-mono truncate px-1" id="endpoint-preview">— not configured —</div>
+      </div>
+    </aside>
+
+    <!-- ============================ CENTER ============================ -->
+    <section class="panel-center col-span-12 md:col-span-6 lg:col-span-7 flex flex-col min-h-0 bg-slate-950">
+      <!-- Control bar -->
+      <div class="h-16 flex items-center justify-between px-4 sm:px-5 border-b border-slate-800 gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="active-prod-dot" class="prod-dot accent-bg shrink-0"></div>
+          <div class="min-w-0">
+            <div data-testid="active-product-title" id="active-product-title" class="text-sm sm:text-base font-semibold text-slate-100 truncate">No product selected</div>
+            <div class="text-[11px] text-slate-500 truncate" id="active-product-meta">Create or pick a product to start</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button data-testid="select-all-btn" id="select-all-btn" class="pill" title="Select All Active"><i data-lucide="check-square" class="w-3.5 h-3.5"></i><span class="hidden sm:inline"> Select All</span></button>
+          <button data-testid="reset-matrix-btn" id="reset-matrix-btn" class="pill" title="Reset Selections"><i data-lucide="eraser" class="w-3.5 h-3.5"></i><span class="hidden sm:inline"> Reset</span></button>
+          <button data-testid="edit-schema-btn" id="edit-schema-btn" class="pill is-on" title="Edit product schema"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span class="hidden sm:inline"> Edit Schema</span></button>
+        </div>
+      </div>
+
+      <!-- Matrix wrapper -->
+      <div class="flex-1 min-h-0 p-3 sm:p-5">
+        <div id="matrix-container" class="rounded-xl border border-slate-800 bg-slate-950 overflow-hidden h-full flex flex-col">
+          <div id="matrix-empty" class="flex flex-col items-center justify-center text-center py-24 px-6">
+            <div class="w-14 h-14 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-center mb-4">
+              <i data-lucide="layout-grid" class="w-6 h-6 text-slate-500"></i>
+            </div>
+            <div class="text-slate-300 font-medium">No product loaded</div>
+            <div class="text-xs text-slate-500 mt-1 max-w-md">Click the <span class="accent-text font-semibold">+</span> button in the sidebar to launch the 2-dimensional matrix wizard.</div>
+            <button data-testid="empty-create-btn" id="empty-create-btn" class="mt-4 accent-bg text-white font-semibold px-4 py-2 rounded-lg text-sm hover:opacity-95 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Create Product
+            </button>
+          </div>
+          <div id="matrix-wrap" class="matrix-wrap hidden">
+            <table class="matrix-table">
+              <thead id="matrix-thead"></thead>
+              <tbody id="matrix-tbody"></tbody>
+            </table>
+          </div>
+          <!-- Mobile accordion — hanya tampil di HP via CSS -->
+          <div id="mobile-accordion" class="mobile-accordion hidden"></div>
+        </div>
+      </div>
+
+      <!-- Status footer -->
+      <div class="h-9 px-3 sm:px-5 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500 gap-2 overflow-x-auto">
+        <div class="flex items-center gap-3 sm:gap-4 whitespace-nowrap">
+          <span>Sel: <span id="footer-selected" class="accent-text font-mono">0</span></span>
+          <span>Mapped: <span id="footer-mapped" class="text-slate-300 font-mono">0</span></span>
+          <span class="hidden sm:inline">Empty: <span id="footer-empty" class="text-slate-300 font-mono">0</span></span>
+          <span>Schema: <span id="footer-schema" class="text-slate-300 font-mono">—</span></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="meter w-16 sm:w-24"><span id="footer-meter" style="width:0%"></span></div>
+          <span id="footer-meter-text" class="font-mono text-slate-400">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ RIGHT PANEL ============================ -->
+    <aside class="panel-right col-span-12 md:col-span-3 lg:col-span-3 border-l border-slate-800 bg-slate-950 flex flex-col min-h-0">
+      <div class="border-b border-slate-800 px-3 pt-3">
+        <div class="flex items-center gap-1" role="tablist">
+          <button data-testid="tab-form" class="tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 flex items-center gap-1.5" data-tab="form" aria-selected="true">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Form
+          </button>
+          <button data-testid="tab-logs" class="tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 flex items-center gap-1.5" data-tab="logs" aria-selected="false">
+            <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Logs
+          </button>
+          <button data-testid="tab-history" class="tab-btn px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-400 flex items-center gap-1.5" data-tab="history" aria-selected="false">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i> Riwayat
+          </button>
+        </div>
+      </div>
+
+      <!-- FORM TAB -->
+      <div id="tab-form" class="tab-pane flex-1 overflow-y-auto p-4 space-y-4">
+        <div>
+          <label class="lbl">Customer Email</label>
+          <input data-testid="input-email" id="input-email" type="email" class="inp font-mono" placeholder="customer@example.com" autocomplete="off"/>
+          <div id="email-error" class="text-[11px] text-rose-400 mt-1 hidden">Invalid email format.</div>
+        </div>
+        <div>
+          <label class="lbl">Customer Name</label>
+          <input data-testid="input-name" id="input-name" type="text" class="inp" placeholder="Bapak/Ibu Guru" />
+        </div>
+        <div>
+          <label class="lbl">Seller Private Note</label>
+          <textarea data-testid="input-note" id="input-note" rows="2" class="inp resize-none" placeholder="Internal note (not shared with customer)"></textarea>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="lbl mb-0">Selected Items</span>
+            <span class="text-[11px] font-mono text-slate-400"><span id="form-selected-count">0</span> items</span>
+          </div>
+          <div data-testid="selected-items" id="selected-items" class="rounded-lg border border-slate-800 bg-slate-950 p-2 max-h-44 overflow-y-auto space-y-1">
+            <div class="text-[11px] text-slate-600 px-2 py-2">No items selected yet.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="lbl mb-0">JSON Payload</span>
+            <button data-testid="copy-payload-btn" id="copy-payload-btn" class="text-[10px] uppercase tracking-wider text-slate-400 hover:text-slate-100 flex items-center gap-1"><i data-lucide="copy" class="w-3 h-3"></i> Copy</button>
+          </div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950 p-3 max-h-56 overflow-auto">
+            <pre data-testid="json-preview" id="json-preview" class="json-pre"></pre>
+          </div>
+        </div>
+
+        <button data-testid="dispatch-btn" id="dispatch-btn" class="w-full accent-bg hover:opacity-95 transition text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 accent-shadow">
+          <i data-lucide="send-horizontal" class="w-4 h-4"></i>
+          <span>Kirim ke Spreadsheet Antrean</span>
+        </button>
+        <div class="text-[10px] text-slate-600 text-center font-mono">no-cors POST → /exec</div>
+      </div>
+
+      <!-- LOGS TAB -->
+      <div id="tab-logs" class="tab-pane flex-1 hidden min-h-0 flex flex-col">
+        <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-semibold">Process Terminal</span>
+          </div>
+          <button data-testid="clear-logs-btn" id="clear-logs-btn" class="text-[10px] uppercase tracking-wider text-slate-400 hover:text-rose-400 flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i> Clear</button>
+        </div>
+        <div data-testid="terminal" id="terminal" class="term flex-1 overflow-y-auto px-4 py-3 space-y-0.5"></div>
+      </div>
+
+      <!-- HISTORY TAB -->
+      <div id="tab-history" class="tab-pane flex-1 hidden overflow-y-auto p-4 space-y-2">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-semibold">Session Outbox</span>
+          <button data-testid="clear-history-btn" id="clear-history-btn" class="text-[10px] uppercase tracking-wider text-slate-400 hover:text-rose-400 flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i> Clear</button>
+        </div>
+        <div data-testid="history-list" id="history-list" class="space-y-2"></div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ============== MOBILE BOTTOM NAV (visible only < md) ============== -->
+  <nav id="mobile-nav" class="md:hidden h-16 border-t border-slate-800 bg-slate-950/95 backdrop-blur grid grid-cols-3 shrink-0" style="padding-bottom: env(safe-area-inset-bottom);">
+    <button data-testid="mnav-products" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400" data-mview="products" aria-current="false">
+      <span class="mnav-icon"><i data-lucide="package" class="w-4 h-4"></i></span>
+      <span>Products</span>
+    </button>
+    <button data-testid="mnav-matrix" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400" data-mview="matrix" aria-current="page">
+      <span class="mnav-icon"><i data-lucide="layout-grid" class="w-4 h-4"></i></span>
+      <span>Matrix</span>
+    </button>
+    <button data-testid="mnav-panel" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400" data-mview="panel" aria-current="false">
+      <span class="mnav-icon"><i data-lucide="send" class="w-4 h-4"></i></span>
+      <span>Send</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ============================== MODALS ============================== -->
+
+<!-- Settings Modal -->
+<div id="modal-settings" class="modal-host fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+  <div class="modal-sheet bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg mx-4 p-6 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg accent-bg-15 accent-text flex items-center justify-center">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-base font-semibold text-slate-100">Apps Script Endpoint</div>
+          <div class="text-[11px] text-slate-500">Receiver Web App URL ending in <span class="font-mono">/exec</span></div>
+        </div>
+      </div>
+      <button data-testid="close-settings-btn" id="close-settings-btn" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <label class="lbl">Web App URL</label>
+    <input data-testid="settings-url-input" id="settings-url-input" class="inp font-mono" placeholder="https://script.google.com/macros/s/AKfy.../exec" />
+    <div class="flex items-center justify-end gap-2 mt-5">
+      <button id="settings-cancel" class="pill">Cancel</button>
+      <button data-testid="settings-save-btn" id="settings-save-btn" class="accent-bg text-white font-semibold px-4 py-2 rounded-lg text-sm hover:opacity-95">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product Wizard Modal -->
+<div id="modal-wizard" class="modal-host fixed inset-0 z-50 hidden items-center justify-center modal-backdrop">
+  <div class="modal-sheet bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl mx-4 p-6 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg accent-bg-15 accent-text flex items-center justify-center">
+          <i data-lucide="layout-template" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div id="wizard-title" class="text-base font-semibold text-slate-100">New Product · Matrix Wizard</div>
+          <div class="text-[11px] text-slate-500">Define two dimensions — rows × columns. Cells will be empty by default.</div>
+        </div>
+      </div>
+      <button data-testid="close-wizard-btn" id="close-wizard-btn" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <input type="hidden" id="wizard-edit-id" />
+
+    <div class="space-y-5">
+      <div>
+        <label class="lbl">Product Name</label>
+        <input data-testid="wizard-name-input" id="wizard-name-input" class="inp" placeholder="e.g. Modul Deep Learning CP 32" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <!-- DIM 1 (COLUMNS) -->
+        <div class="rounded-xl border border-slate-800 p-4 bg-slate-950">
+          <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="arrow-right" class="w-4 h-4 accent-text"></i>
+            <span class="text-xs font-semibold text-slate-200 uppercase tracking-wider">Dimension 1 · Columns</span>
+          </div>
+          <label class="lbl">Dimension Title</label>
+          <input data-testid="wizard-dim1-title" id="wizard-dim1-title" class="inp" placeholder="e.g. Pelajaran" />
+          <div class="mt-3">
+            <label class="lbl">Column Tags</label>
+            <div data-testid="wizard-dim1-tags" id="wizard-dim1-tags" class="chip-host">
+              <input id="wizard-dim1-input" class="chip-input" placeholder="Type & Enter, or paste comma-separated" />
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1.5">e.g. <span class="font-mono">mtk, b indo, b inggris</span></div>
+          </div>
+        </div>
+
+        <!-- DIM 2 (ROWS) -->
+        <div class="rounded-xl border border-slate-800 p-4 bg-slate-950">
+          <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="arrow-down" class="w-4 h-4 accent-text"></i>
+            <span class="text-xs font-semibold text-slate-200 uppercase tracking-wider">Dimension 2 · Rows</span>
+          </div>
+          <label class="lbl">Dimension Title</label>
+          <input data-testid="wizard-dim2-title" id="wizard-dim2-title" class="inp" placeholder="e.g. Kelas" />
+          <div class="mt-3">
+            <label class="lbl">Row Tags</label>
+            <div data-testid="wizard-dim2-tags" id="wizard-dim2-tags" class="chip-host">
+              <input id="wizard-dim2-input" class="chip-input" placeholder="Type & Enter, or paste comma-separated" />
+            </div>
+            <div class="text-[10px] text-slate-500 mt-1.5">e.g. <span class="font-mono">Kelas 1, Kelas 2, Kelas 3</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2.5 flex items-center justify-between">
+        <div class="text-[11px] text-slate-400">Matrix Preview</div>
+        <div class="text-[11px] font-mono text-slate-200">
+          <span id="wizard-row-count" class="accent-text">0</span> rows
+          <span class="text-slate-600 mx-1">×</span>
+          <span id="wizard-col-count" class="accent-text">0</span> cols
+          <span class="text-slate-600 mx-2">=</span>
+          <span id="wizard-cell-count" class="text-slate-200">0</span> cells
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 mt-6">
+      <button data-testid="wizard-delete-btn" id="wizard-delete-btn" class="pill text-rose-300 border-rose-900/40 hover:border-rose-700 hidden"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete</button>
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="wizard-cancel" class="pill">Cancel</button>
+        <button data-testid="wizard-save-btn" id="wizard-save-btn" class="accent-bg text-white font-semibold px-4 py-2 rounded-lg text-sm hover:opacity-95">Save Product</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-host" class="fixed bottom-5 right-5 z-[60] space-y-2"></div>
+
+<!-- ============================== SCRIPT ============================== -->
+<script>
+/* =====================================================================
+ * Pena Digital Store v3.0 — All-Local Dynamic Matrix Engine
+ * 100% local. No CSV. No external sync. Schema + URLs persisted in LocalStorage.
+ * ===================================================================== */
+(() => {
+  'use strict';
+
+  /* ------------ CONSTANTS ------------ */
+  const LS_KEY = 'pena.dgs.v3.state';
+  const ACCENT_PALETTE = [
+    { name:'indigo',  rgb:'99 102 241' },
+    { name:'emerald', rgb:'16 185 129' },
+    { name:'rose',    rgb:'244 63 94'  },
+    { name:'amber',   rgb:'245 158 11' },
+    { name:'sky',     rgb:'14 165 233' },
+    { name:'fuchsia', rgb:'217 70 239' },
+    { name:'lime',    rgb:'132 204 22' },
+    { name:'cyan',    rgb:'6 182 212'  },
+  ];
+  const SEP = '|||';
+
+  /* ------------ STATE ------------ */
+  const state = {
+    products: [],            /* {id, name, accent, dim1:{title,tags[]}, dim2:{title,tags[]}, cells:{rowTag|||colTag: url}} */
+    activeProductId: null,
+    appsScriptUrl: '',
+    selections: {},          /* {productId: {key: {rowTag,colTag,url,uid}}} – fresh per session */
+    history: [],
+    logs: [],
+    activeTab: 'form',
+    wizardDraft: { dim1Tags: [], dim2Tags: [] },
+  };
+
+  /* ------------ UTILS ------------ */
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const uid = () => 'p_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
+  const nowTime = () => new Date().toLocaleTimeString('en-GB', { hour12:false });
+  const nowFull = () => new Date().toLocaleString('id-ID', { hour12:false });
+  const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s||'').trim());
+  const isHttp  = (s) => /^https?:\/\//i.test(String(s||'').trim());
+  const cellKey = (rowTag, colTag) => `${rowTag}${SEP}${colTag}`;
+
+  function saveState() {
+    try {
+      const persist = {
+        products: state.products,
+        activeProductId: state.activeProductId,
+        appsScriptUrl: state.appsScriptUrl,
+        history: state.history,
+      };
+      localStorage.setItem(LS_KEY, JSON.stringify(persist));
+    } catch(e) { console.warn('saveState failed', e); }
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      Object.assign(state, {
+        products: obj.products || [],
+        activeProductId: obj.activeProductId || null,
+        appsScriptUrl: obj.appsScriptUrl || '',
+        history: obj.history || [],
+      });
+      return true;
+    } catch(e) { return false; }
+  }
+
+  /* ------------ LOGS ------------ */
+  function log(level, msg) {
+    const entry = { ts: nowTime(), level, msg };
+    state.logs.push(entry);
+    if (state.logs.length > 500) state.logs = state.logs.slice(-500);
+    const term = $('#terminal');
+    if (term) {
+      const lvl = (level === 'ok' ? 'lvl-ok' : level === 'warn' ? 'lvl-warn' : level === 'err' ? 'lvl-err' : 'lvl-info');
+      const tag = level.toUpperCase().padEnd(4, ' ');
+      const line = document.createElement('div');
+      line.innerHTML = `<span class="ts">[${entry.ts}]</span> <span class="${lvl}">${tag}</span> <span class="msg">${esc(msg)}</span>`;
+      term.appendChild(line);
+      term.scrollTop = term.scrollHeight;
+    }
+  }
+
+  /* ------------ TOASTS ------------ */
+  function toast(message, kind='info') {
+    const host = $('#toast-host');
+    const el = document.createElement('div');
+    const color = kind === 'ok' ? 'border-emerald-700/40 text-emerald-300' :
+                  kind === 'err' ? 'border-rose-700/40 text-rose-300' :
+                  kind === 'warn' ? 'border-amber-700/40 text-amber-300' :
+                  'border-slate-700 text-slate-200';
+    el.className = `pointer-events-auto fade-in bg-slate-900 border ${color} rounded-xl px-4 py-2.5 text-sm shadow-xl min-w-[220px]`;
+    el.textContent = message;
+    host.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; el.style.transition = '.25s ease'; }, 2600);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  /* ------------ ACCENT ------------ */
+  function setAccent(rgb) {
+    document.documentElement.style.setProperty('--accent', rgb || '99 102 241');
+  }
+  function nextAccent() { return ACCENT_PALETTE[state.products.length % ACCENT_PALETTE.length].rgb; }
+
+  /* ------------ SEED ------------ */
+  function seedIfEmpty() {
+    if (state.products.length > 0) return;
+
+    /* Aksen visual dashboard (RGB Indigo) */
+    const indigoAccent = '99 102 241';
+
+    state.products = [
+      {
+        id: 'prod_deep_learning_cp32',
+        name: 'Modul Deep Learning CP 32',
+        accent: indigoAccent,
+        /* DIMENSI 1: Mata Pelajaran (Kolom) */
+        dim1: {
+          title: 'Pelajaran',
+          tags: ['mtk', 'b indo', 'b inggris', 'Pai', 'pjok', 'INFOR', 'PANCASILA', 'S RUPA', 'S MUSIK', 'IPAS', 'BIOLOGI', 'FISIKA', 'KIMIA', 'GEOGRAFI', 'SOSIOLOGI', 'EKONOMI', 'IPA', 'IPS', 'SEJARAH', 'PRAKARYA', 'BONUS SMA'],
+        },
+        /* DIMENSI 2: Tingkat Kelas (Baris) */
+        dim2: {
+          title: 'Kelas',
+          tags: ['KELAS 1', 'KELAS 2', 'KELAS 3', 'KELAS 4', 'KELAS 5', 'KELAS 6', 'KELAS 7', 'KELAS 8', 'KELAS 9', 'KELAS 10', 'KELAS 11', 'KELAS 12'],
+        },
+        /* MAP KOORDINAT LINK DRIVE — keys = `${rowTag}${SEP}${colTag}` */
+        cells: {
+          /* --- KELAS 1 --- */
+          ["KELAS 1"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1YcJBQlPoQlq4_Mn1l16fPv2Lsgqhpgcp",
+          ["KELAS 1"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1GYSw4rqPB0oY4l8JLoDiZ9WLjkbuxpPW",
+          ["KELAS 1"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1i7a5fdRey_AXEl0Nahso0hCYJlrrINk3",
+          ["KELAS 1"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1Tz-V_HUNRnEmGsLhtQ1a2d_iag5XnUoD",
+          ["KELAS 1"+SEP+"pjok"]: "https://drive.google.com/drive/folders/1vNLld8gK7CO6dkZcWZ0XmnJ_bnRPu1Bl",
+          ["KELAS 1"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1uISioWCc25-5NiqnXm1eJSSSZrVzBb4Y",
+          ["KELAS 1"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1DnsOJG0DFAw9aD-te89aayCNmtAlYjCm",
+          ["KELAS 1"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1JDxXLQ1A91Oen6GutBfwWmb6Qz_kOMhM",
+          ["KELAS 1"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1944BN5wOQk5ij7bKuR248EGcy3JIywWz",
+
+          /* --- KELAS 2 --- */
+          ["KELAS 2"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1YEHbyoLBg4LgtpU0oorGIvqogNU82SQI",
+          ["KELAS 2"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1wtuE4DJBrWm3V-iIIA_y_-_UvgxDpV5i",
+          ["KELAS 2"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1TBpxbM3tFMg7HqonRYA2C4LgEEHgjgGk",
+          ["KELAS 2"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1vGV2qHyGCe4bigtD0_lfzq7bI2QriAx_",
+          ["KELAS 2"+SEP+"pjok"]: "https://drive.google.com/drive/folders/18BGipi1WXnS91kXrljMrCrLhrQcWIfdE",
+          ["KELAS 2"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1TuaWyZ1Ot2PFWouSvJCB3lWeDyxiqEuB",
+          ["KELAS 2"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1RS_jzcFnhSrtHAgAyjpfbHB4uyF-iAn6",
+          ["KELAS 2"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1W6inCwGbG73_ck35RXEK-0rBWrgSJiyV",
+          ["KELAS 2"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1q3R1y41XUvmdY1H9RIxKiHRSjkTtHCih",
+
+          /* --- KELAS 3 --- */
+          ["KELAS 3"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1UxWg2DTvY82HeTAiXeBd_BBaTQg631ti",
+          ["KELAS 3"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1joOxqRfLyg_MsCq94BrOlIWy2MgoWrkJ",
+          ["KELAS 3"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1xYXurChfUm_qPdwW4lQEvNMB4DRE4SM3",
+          ["KELAS 3"+SEP+"Pai"]: "https://drive.google.com/drive/folders/19JJkR7GWcy42eM8PpKdl-IIB3Q38GG5a",
+          ["KELAS 3"+SEP+"pjok"]: "https://drive.google.com/drive/folders/10rUVL1LznUZzCBS8yc_AahogeiITSU37",
+          ["KELAS 3"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1UUlHH-36B9o_XZN4TfmDRBip_l7T9AP_",
+          ["KELAS 3"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1l4xuJGxBmWq9Qo54ALya8-GphFSOUNd5",
+          ["KELAS 3"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1wjJRB4RwCANf1ZGE9y0GnPEB5zOZS-zT",
+          ["KELAS 3"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/112tSihjmB6zfjZGzaJcdr_FAR9gmH9L6",
+
+          /* --- KELAS 4 --- */
+          ["KELAS 4"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1XvqVidtA7J40QNpxmbf0IHMOPv3wNNPD",
+          ["KELAS 4"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1QUIgtuDVimwAqbemsNDE3BlNhtF_IQ0x",
+          ["KELAS 4"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1UYdTdFdNfsm3SRvcy8JXMiVxzk5nIxMk",
+          ["KELAS 4"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1fL0TVV9QH5VtvDJpdkQSro4Bgx8WY0Wo",
+          ["KELAS 4"+SEP+"pjok"]: "https://drive.google.com/drive/folders/1D_HV6Oy6S-m-8na3zksMqxYkb1wsVxr",
+          ["KELAS 4"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1Wg1YK0W5zSFb6s4zT-nryh8PPjnUTODy",
+          ["KELAS 4"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1FHY3SjqyKgHDp2I7V0PMUA1Q41qvxfZq",
+          ["KELAS 4"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1WXAJe7uncdogpPljTyl7qXCeN5uedqM7",
+          ["KELAS 4"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1GXzAMYWHEjdsyDZU4YhihDETcZlMl7jU",
+          ["KELAS 4"+SEP+"IPAS"]: "https://drive.google.com/drive/folders/1x0aWinrqkAo4sg4pxpeu9fv0fRoLB5R9",
+
+          /* --- KELAS 5 --- */
+          ["KELAS 5"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1NNjjt1XVDG4_LqYjMLRCyiRgXWJ0LnXx",
+          ["KELAS 5"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1lYiRItLTAHWL22bgA_y-0-xJHj1RkGHK",
+          ["KELAS 5"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1HlTeML-ttvfIqOrkAqoHrhv86R5t6rXn",
+          ["KELAS 5"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1OZ2qrLDl12Bkg5N5rK4Lzl_jef3r6SJl",
+          ["KELAS 5"+SEP+"pjok"]: "https://drive.google.com/drive/folders/1-dvuHXphmmVc9AYyiP-e6fILakkbSqOh",
+          ["KELAS 5"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1CecYLHIi2Gr0vyv7UEkvsowsct7495db",
+          ["KELAS 5"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1E3WVtOevtNxi-pXe3io30hED91TfgeFv",
+          ["KELAS 5"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1BIAIVDaBOKjEtQO7VP5WMDcIvW7oUFjN",
+          ["KELAS 5"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1bXT2dsaNtRmyXkMIBmjJ16Ff2vWOcosA",
+          ["KELAS 5"+SEP+"IPAS"]: "https://drive.google.com/drive/folders/1qBHGZCWCRQ6sa6nHZKOlplXhA7a-msH3",
+
+          /* --- KELAS 6 --- */
+          ["KELAS 6"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1hNmwrM9HXYTyGOXOYSoHRzJha7uLhKbE",
+          ["KELAS 6"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1HUmZkI-KNfxrWEq7K2GJ8qSH4aTwfZSH",
+          ["KELAS 6"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1QXTIB4cpx6MekhyHIXp2eByfvhC0D4YH",
+          ["KELAS 6"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1aGnJZyYyZRoCnhZoFhMkRmHIFjSeGEnG",
+          ["KELAS 6"+SEP+"pjok"]: "https://drive.google.com/drive/folders/1PvAKPsnY6vb19LTTSaq4gpFmB2ZkWrv1",
+          ["KELAS 6"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1EcibFfUcwkYOsh8tTXxa7Op_DqxuHAmv",
+          ["KELAS 6"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1q7EdpCIexzRKR2HklBkmNJqcOaoBm9LC",
+          ["KELAS 6"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/15rZUUvaJV4R9se52hsLRLc4bkd8-Vzs4S",
+          ["KELAS 6"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1W5eLSFelHwjxulAG2t-YjA3EQ-ojyBBQ",
+          ["KELAS 6"+SEP+"IPAS"]: "https://drive.google.com/drive/folders/1a-jj8sg6a8hmGbcAQ7lafCM7zewlWnKT",
+
+          /* --- KELAS 7 --- */
+          ["KELAS 7"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1ZDidE2-aKsiBqFth_OYz8UspCv5SlOnM",
+          ["KELAS 7"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1QVfRX87wIJdr_U3J_vlkvXoOAfO71pCw?usp=drive_link",
+          ["KELAS 7"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/12JXQDhuwNIt3OcrxH4IqnIFVL2Pa89vj?usp=drive_link",
+          ["KELAS 7"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1jGxU0vrPgSkdit1ZL8p508Cl-eTe9z4t?usp=drive_link",
+          ["KELAS 7"+SEP+"pjok"]: "https://drive.google.com/drive/folders/10KwfZfg4pRlLEW24MC0qTjn5pCEBuBrA?usp=drive_link",
+          ["KELAS 7"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1M0gtoE55Wf0n20vb508MN5UmvoQJCzEd?usp=drive_link",
+          ["KELAS 7"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1ZzwJC7W3T8NQqfeKxPjefrHwjsDH2r7G?usp=drive_link",
+          ["KELAS 7"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1DtGKaTFvWnFhG9zdq575nGMofrZJ33mN?usp=drive_link",
+          ["KELAS 7"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1bFVo3mPH-N52bGusOEcYiaumGZz6nwtx?usp=drive_link",
+          ["KELAS 7"+SEP+"IPS"]: "https://drive.google.com/drive/folders/1Edp5txuZPHkZ4DX4wM7AW2AQmNNKsQBd",
+          ["KELAS 7"+SEP+"IPA"]: "https://drive.google.com/drive/folders/1IYbNp5Uq1R0C2iz7uycYpruuYgnK2UX0?usp=drive_link",
+          ["KELAS 7"+SEP+"PRAKARYA"]: "https://drive.google.com/drive/folders/12tTgjdhS1QFnMVQ-gXOgvBU-MnfqqOdw",
+
+          /* --- KELAS 8 --- */
+          ["KELAS 8"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1PRZN4Tln6SfZuKghOYOK703tqxTi_sLF",
+          ["KELAS 8"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1xgtZyXaRXGHX3mdYt05JlA2OCpHakSyt?usp=drive_link",
+          ["KELAS 8"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1R9v0nBI4LEr_1Si_uYPqNZoyYd21Yi42?usp=drive_link",
+          ["KELAS 8"+SEP+"Pai"]: "https://drive.google.com/drive/folders/12P3zrYtFzybVwGHE_pv_yZ01BGPUlE3q?usp=drive_link",
+          ["KELAS 8"+SEP+"pjok"]: "https://drive.google.com/drive/folders/16GlOAKL86Sq_0K6v-mZYPqncLEIaxAhd?usp=drive_link",
+          ["KELAS 8"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1n2cPjDU6OmOsmZC4IbJUm3kNpyal_EVT?usp=drive_link",
+          ["KELAS 8"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1HrZyRQU5Hqps79k86Ah27V8J8ZknnVBg?usp=drive_link",
+          ["KELAS 8"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1u9-FFLzevirmECoz0TxEVUmXoSxo8j6I?usp=drive_link",
+          ["KELAS 8"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1e6Td6iQTU0XXmV59QgrayFUhbBA9z60w?usp=drive_link",
+          ["KELAS 8"+SEP+"IPS"]: "https://drive.google.com/drive/folders/1R4p35KMGdh0sPfV1RZh2XMJnb5xXUkwk?usp=drive_link",
+          ["KELAS 8"+SEP+"IPA"]: "https://drive.google.com/drive/folders/1oDffh2PF8i9eMLkSWrcXTIPL9Nh4Th60?usp=drive_link",
+          ["KELAS 8"+SEP+"PRAKARYA"]: "https://drive.google.com/drive/folders/1qZ2gglANmd_TiSugmSZFpW3RHz-mM0tY",
+
+          /* --- KELAS 9 --- */
+          ["KELAS 9"+SEP+"mtk"]: "https://drive.google.com/drive/folders/14XC7F1om9V8EfD7R8QFoXOcfFqgnUdvI?usp=drive_link",
+          ["KELAS 9"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1WyB8bybFmWFXZec-hwslfL0ZKkE0RfX-?usp=drive_link",
+          ["KELAS 9"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1hcnOWZqo-YHHODXNRWYrBI7EihRWZGEN?usp=drive_link",
+          ["KELAS 9"+SEP+"Pai"]: "https://drive.google.com/drive/folders/18iGTLjHNvbUcYeLSYcNaMBj4TpBn8-bu?usp=drive_link",
+          ["KELAS 9"+SEP+"pjok"]: "https://drive.google.com/drive/folders/16mA1ZfBJuRsOg1Xvtk9Ca2Lq6UrX8a_1?usp=drive_link",
+          ["KELAS 9"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1z_ImuRrja_tS55mwHZA0aPcPiANFRvCH?usp=drive_link",
+          ["KELAS 9"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1ATmKiRWpUjxXD4h4W-ZavJmROsZ6IXwz?usp=drive_link",
+          ["KELAS 9"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/18JV3cbu7maDSoKeVjUh6iPQlM23cF9Vl?usp=drive_link",
+          ["KELAS 9"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1dLEtPx_4PlPBDvVF5-_2KpKLxKCOJi2d?usp=drive_link",
+          ["KELAS 9"+SEP+"IPS"]: "https://drive.google.com/drive/folders/1-WwrhPGCzsY2ej0qcTXncOEN44EaSGH0?usp=drive_link",
+          ["KELAS 9"+SEP+"IPA"]: "https://drive.google.com/drive/folders/1UnOT5OE4x-cKRDuRgC2li0be0BZiLFc8?usp=drive_link",
+          ["KELAS 9"+SEP+"PRAKARYA"]: "https://drive.google.com/drive/folders/1gE3__obCCS2cXf2WJXfC3DfTJBimeDa4_",
+
+          /* --- KELAS 10 --- */
+          ["KELAS 10"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1nD5tefZVP1-oenha2kpPRdyOsNy8dqEq?usp=drive_link",
+          ["KELAS 10"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1pOW7_c7Xsw6QYw8pds80HgwbBgklgWJp?usp=drive_link",
+          ["KELAS 10"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1ReEiLti9aAf5uyZ8heNfvjwHKSz_4IjC?usp=drive_link",
+          ["KELAS 10"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1qpvpc45Hg7G-Zoxfx_-N9WgO8dZt2i2S?usp=drive_link",
+          ["KELAS 10"+SEP+"pjok"]: "https://drive.google.com/drive/folders/1fmMVP53h-E6o4JwJAyhnFopiA4mJkCp3?usp=drive_link",
+          ["KELAS 10"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1VGqB78_ZbNFzhEVxy0vMlNv3iTDua2XV",
+          ["KELAS 10"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1W6CeQZZjyaVnX8_IwHTbuLWFkkUJn8Ru?usp=drive_link",
+          ["KELAS 10"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/11pO8aU0g6Xco6iKQ229iibEPfdn7-n7z?usp=drive_link",
+          ["KELAS 10"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1ak-jxP8fU1SGDA9TNODM4f-SX4w04FRA?usp=drive_link",
+          ["KELAS 10"+SEP+"BIOLOGI"]: "https://drive.google.com/drive/folders/17sG6DO82rdyUqZReMokYqeHLYyAFwL8r?usp=drive_link",
+          ["KELAS 10"+SEP+"FISIKA"]: "https://drive.google.com/drive/folders/1bBMdWQlzZ0UHwVE0C_SIZVtWHbfb1uRD?usp=drive_link",
+          ["KELAS 10"+SEP+"KIMIA"]: "https://drive.google.com/drive/folders/1uaIOSdxZf56_uPjA_7EsD2p9-Fgk4ToL?usp=drive_link",
+          ["KELAS 10"+SEP+"GEOGRAFI"]: "https://drive.google.com/drive/folders/1gt925-DbqM2YGrOKTx9CUZxZ470frnbc?usp=drive_link",
+          ["KELAS 10"+SEP+"SOSIOLOGI"]: "https://drive.google.com/drive/folders/1QxoBy5SLqFkUrwJhAPm9zBW0kYfhR7B3?usp=drive_link",
+          ["KELAS 10"+SEP+"EKONOMI"]: "https://drive.google.com/drive/folders/1mVsiL4_r8IPpTVVTZltk6NmVn5bJp7rL?usp=drive_link",
+          ["KELAS 10"+SEP+"SEJARAH"]: "https://drive.google.com/drive/folders/16_-rlfEK-li4f5LpavtYYvaB3dbTsBdD",
+          ["KELAS 10"+SEP+"BONUS SMA"]: "https://drive.google.com/drive/folders/1_939XWAcnFfeFRgSTq2t4pwL-7U1YVxP",
+
+          /* --- KELAS 11 --- */
+          ["KELAS 11"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1ulSPfYEEZmdzaYODSXTfyIwSep3usDCF?usp=drive_link",
+          ["KELAS 11"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1Sk9bXAnXW6EENiv76TUIyhCeCexcygLX?usp=drive_link",
+          ["KELAS 11"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1OybyLxAgdLAV24pYZYea4OkENK5jCgaD?usp=drive_link",
+          ["KELAS 11"+SEP+"Pai"]: "https://drive.google.com/drive/folders/113uXFFPaC-Eh44poK5R6cAkll5P-lwY7?usp=drive_link",
+          ["KELAS 11"+SEP+"pjok"]: "https://drive.google.com/drive/folders/1A8A-0-N2OpafXzlxOVusK1UF2tCFq5Fh?usp=drive_link",
+          ["KELAS 11"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1ykIt_fJEUeM1W0k1BpqRwBPJsXugekIk",
+          ["KELAS 11"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/1FS6DbfuqTcVaP1QcHFOeeM5VMcE0pWf_?usp=drive_link",
+          ["KELAS 11"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/114vuQj_kAU2-_tyDMDCY0YicwFIn0ZwY?usp=drive_link",
+          ["KELAS 11"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1TFkqQWBQetNavCrqKv4diJRZ1Z9Wz7Ge?usp=drive_link",
+          ["KELAS 11"+SEP+"BIOLOGI"]: "https://drive.google.com/drive/folders/11jB_1FDD97DpvlUt0hayar-XLYjluDc_?usp=drive_link",
+          ["KELAS 11"+SEP+"FISIKA"]: "https://drive.google.com/drive/folders/1if0OUmXGcsnV4tNU0HUAbofTfLmMJMD4?usp=drive_link",
+          ["KELAS 11"+SEP+"KIMIA"]: "https://drive.google.com/drive/folders/1pjOFFmIvj5yZYYuaQj6W8hUBsdQ2wKw8?usp=drive_link",
+          ["KELAS 11"+SEP+"GEOGRAFI"]: "https://drive.google.com/drive/folders/1Y9cU0whMI6rRSWjshwevjIJ4f6STCf91?usp=drive_link",
+          ["KELAS 11"+SEP+"SOSIOLOGI"]: "https://drive.google.com/drive/folders/1WZFQlpDgnBUoOn3yVszOC-QEte9NDVy9?usp=drive_link",
+          ["KELAS 11"+SEP+"EKONOMI"]: "https://drive.google.com/drive/folders/1HWd1-SqAqQo8uLBaRzFp10BJuKStiVGU?usp=drive_link",
+          ["KELAS 11"+SEP+"SEJARAH"]: "https://drive.google.com/drive/folders/15C4ZprEWPoKmW0mmiXJhzY4mtg7RCQIJ",
+          ["KELAS 11"+SEP+"BONUS SMA"]: "https://drive.google.com/drive/folders/1_939XWAcnFfeFRgSTq2t4pwL-7U1YVxP",
+
+          /* --- KELAS 12 --- */
+          ["KELAS 12"+SEP+"mtk"]: "https://drive.google.com/drive/folders/1LP7j7cbNqYzm1cmwwum3Y9YKgOF120DL?usp=drive_link",
+          ["KELAS 12"+SEP+"b indo"]: "https://drive.google.com/drive/folders/1CXXf9pbxQicFSsCecMDRl7lIL04yeMqj?usp=drive_link",
+          ["KELAS 12"+SEP+"b inggris"]: "https://drive.google.com/drive/folders/1CM-u9vt_QgcJMaevqfyCxzQEfUgVUScs?usp=drive_link",
+          ["KELAS 12"+SEP+"Pai"]: "https://drive.google.com/drive/folders/1doxkSzFgse5jt7cNdXMKiGxZcQgQb4gA?usp=drive_link",
+          ["KELAS 12"+SEP+"pjok"]: "https://drive.google.com/drive/folders/13DYVQ821GyXX2rhktjSnaCqe4Lwr3kZt?usp=drive_link",
+          ["KELAS 12"+SEP+"INFOR"]: "https://drive.google.com/drive/folders/1WYwOMkcwtgtUbjx_jCeq_M9O0QSJkbO4",
+          ["KELAS 12"+SEP+"PANCASILA"]: "https://drive.google.com/drive/folders/19haDo5JuWDx1OHqjYBe3tOoP3irHFL01S",
+          ["KELAS 12"+SEP+"S RUPA"]: "https://drive.google.com/drive/folders/1jUwaBOBNT5SR-Ihgo4erRcARzoHkIWmx?usp=drive_link",
+          ["KELAS 12"+SEP+"S MUSIK"]: "https://drive.google.com/drive/folders/1R5vZsI-_JgCxOsLLekeUVOZQkZCU7V7Q?usp=drive_link",
+          ["KELAS 12"+SEP+"BIOLOGI"]: "https://drive.google.com/drive/folders/1414Zk6fuYDPjf5KsLpiUC23wRrS8x6uJ?usp=drive_link",
+          ["KELAS 12"+SEP+"FISIKA"]: "https://drive.google.com/drive/folders/1CGVgNIQ19EXahaqlnG_2L8z2AC4-8QeS?usp=drive_link",
+          ["KELAS 12"+SEP+"KIMIA"]: "https://drive.google.com/drive/folders/1JSf82g9Rb-0TgxmOCeiMTBrX-tscMZ0X?usp=drive_link",
+          ["KELAS 12"+SEP+"GEOGRAFI"]: "https://drive.google.com/drive/folders/1gp7TYu724hhlmdQ0DmVE5TqukAeVjoMQ?usp=drive_link",
+          ["KELAS 12"+SEP+"SOSIOLOGI"]: "https://drive.google.com/drive/folders/1KDSBbNgLu25coOZrcXJFjRiPmRd5wBuh?usp=drive_link",
+          ["KELAS 12"+SEP+"EKONOMI"]: "https://drive.google.com/drive/folders/1i2HHp1JA7nhK5CZnc8F6-Y6JxgrYsuxq?usp=drive_link",
+          ["KELAS 12"+SEP+"SEJARAH"]: "https://drive.google.com/drive/folders/1z5DHBMKghUk0LVAhwU5n4NEgV42EgNih",
+          ["KELAS 12"+SEP+"BONUS SMA"]: "https://drive.google.com/drive/folders/1_939XWAcnFfeFRgSTq2t4pwL-7U1YVxP",
+        },
+      },
+    ];
+    state.activeProductId = 'prod_deep_learning_cp32';
+  }
+
+  /* ------------ PRODUCT SIDEBAR ------------ */
+  function renderProducts() {
+    const list = $('#product-list');
+    list.innerHTML = '';
+    $('#product-count').textContent = state.products.length;
+    if (!state.products.length) {
+      list.innerHTML = `
+        <div class="text-center py-8 px-3">
+          <div class="text-xs text-slate-500">No products yet.</div>
+          <div class="text-[11px] text-slate-600 mt-1">Click + to launch the wizard.</div>
+        </div>`;
+      return;
+    }
+    state.products.forEach(p => {
+      const active = p.id === state.activeProductId;
+      const sel = Object.keys(state.selections[p.id] || {}).length;
+      const mapped = Object.values(p.cells || {}).filter(isHttp).length;
+      const total = (p.dim1.tags.length || 0) * (p.dim2.tags.length || 0);
+      const card = document.createElement('div');
+      card.className = `prod-card rounded-xl border border-slate-800 bg-slate-900 p-3 cursor-pointer ${active ? 'active' : ''}`;
+      card.dataset.testid = 'product-card';
+      card.dataset.productId = p.id;
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="prod-dot" style="background:rgb(${p.accent})"></span>
+            <div class="min-w-0">
+              <div class="text-sm font-medium text-slate-100 truncate">${esc(p.name)}</div>
+              <div class="text-[10px] text-slate-500 font-mono truncate">${esc(p.dim2.title)} × ${esc(p.dim1.title)} · ${p.dim2.tags.length}×${p.dim1.tags.length}</div>
+            </div>
+          </div>
+          <button class="edit-prod-btn w-7 h-7 rounded-md hover:bg-slate-800 flex items-center justify-center" data-testid="edit-product-btn" data-id="${p.id}">
+            <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+          <span class="font-mono">${sel} selected</span>
+          <span class="font-mono">${mapped}/${total} mapped</span>
+        </div>`;
+      list.appendChild(card);
+    });
+    lucide.createIcons();
+  }
+
+  function selectProduct(id) {
+    state.activeProductId = id;
+    const p = state.products.find(x => x.id === id);
+    if (p) {
+      setAccent(p.accent);
+      $('#active-product-title').textContent = p.name;
+      $('#active-product-meta').textContent = `${p.dim2.title} (${p.dim2.tags.length}) × ${p.dim1.title} (${p.dim1.tags.length})`;
+    } else {
+      $('#active-product-title').textContent = 'No product selected';
+      $('#active-product-meta').textContent = 'Create or pick a product to start';
+    }
+    renderProducts();
+    renderMatrix();
+    renderFooter();
+    renderForm();
+    saveState();
+  }
+
+  /* ------------ MATRIX RENDER ------------ */
+  function renderMatrix() {
+    const p = state.products.find(x => x.id === state.activeProductId);
+    const empty = $('#matrix-empty');
+    const wrap = $('#matrix-wrap');
+    const thead = $('#matrix-thead');
+    const tbody = $('#matrix-tbody');
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+    if (!p) {
+      empty.classList.remove('hidden');
+      wrap.classList.add('hidden');
+      $('#active-prod-dot').style.background = `rgb(var(--accent))`;
+      return;
+    }
+    $('#active-prod-dot').style.background = `rgb(${p.accent})`;
+    if (!p.dim1.tags.length || !p.dim2.tags.length) {
+      empty.classList.remove('hidden');
+      wrap.classList.add('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+    wrap.classList.remove('hidden');
+
+    /* THEAD */
+    const trh = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.className = 'col-corner';
+    corner.innerHTML = `
+      <div class="flex items-center justify-between gap-2 min-w-[200px]">
+        <div class="flex flex-col">
+          <span class="text-[10px] text-slate-500 normal-case tracking-normal">${esc(p.dim2.title)} ↓ × ${esc(p.dim1.title)} →</span>
+          <span class="text-[10px] text-slate-600 normal-case tracking-normal font-mono">${p.dim2.tags.length}×${p.dim1.tags.length}</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button data-testid="header-select-all-btn" id="header-select-all-btn" class="pill" title="Select All Active"><i data-lucide="check-check" class="w-3 h-3"></i> All</button>
+          <button data-testid="header-clear-btn" id="header-clear-btn" class="pill" title="Clear"><i data-lucide="x" class="w-3 h-3"></i> Clear</button>
+        </div>
+      </div>`;
+    trh.appendChild(corner);
+    p.dim1.tags.forEach((colTag, ci) => {
+      const th = document.createElement('th');
+      th.innerHTML = `<span class="text-slate-200">${esc(colTag)}</span>`;
+      trh.appendChild(th);
+    });
+    thead.appendChild(trh);
+
+    /* TBODY */
+    const sels = state.selections[p.id] = (state.selections[p.id] || {});
+    p.dim2.tags.forEach((rowTag, ri) => {
+      const tr = document.createElement('tr');
+      const tdG = document.createElement('td');
+      tdG.className = 'col-row';
+      tdG.innerHTML = `<div class="flex items-center gap-2"><span class="prod-dot" style="background:rgb(${p.accent})"></span><span>${esc(rowTag)}</span></div>`;
+      tr.appendChild(tdG);
+
+      p.dim1.tags.forEach((colTag, ci) => {
+        const td = document.createElement('td');
+        const key = cellKey(rowTag, colTag);
+        const url = (p.cells && p.cells[key]) || '';
+        const active = isHttp(url);
+        const isChecked = active && !!sels[key];
+        // ROBUST UNIQUE CHECKBOX ID FIX (mandatory)
+        const cellUidStr = 'chk_' + ri + '_' + ci + '_' + Math.floor(Math.random() * 1000000);
+
+        const shell = document.createElement('div');
+        shell.className = 'cell-shell';
+        shell.dataset.ri = ri;
+        shell.dataset.ci = ci;
+        shell.dataset.key = key;
+        shell.dataset.testid = `cell-${ri}-${ci}`;
+
+        if (active) {
+          /* ACTIVE cell — selectable checkbox */
+          const cell = document.createElement('label');
+          cell.htmlFor = cellUidStr;
+          cell.className = 'matrix-cell is-active' + (isChecked ? ' is-checked' : '');
+          cell.title = url;
+          cell.innerHTML = `
+            <input type="checkbox" id="${cellUidStr}" ${isChecked ? 'checked' : ''} />
+            <span class="chk-box">
+              ${isChecked ? '<i data-lucide="check" class="chk-icon"></i>' : ''}
+            </span>`;
+          cell.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleCell(rowTag, colTag, ri, ci, cellUidStr);
+          });
+          shell.appendChild(cell);
+
+          /* edit overlay */
+          const editBtn = document.createElement('button');
+          editBtn.className = 'cell-edit-btn';
+          editBtn.dataset.testid = `cell-edit-${ri}-${ci}`;
+          editBtn.title = 'Edit URL';
+          editBtn.innerHTML = `<i data-lucide="pencil" class="w-3 h-3"></i>`;
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); e.preventDefault();
+            openInlineEditor(shell, p.id, rowTag, colTag, url);
+          });
+          shell.appendChild(editBtn);
+
+          /* double-click to edit too */
+          shell.addEventListener('dblclick', (e) => {
+            e.stopPropagation(); e.preventDefault();
+            openInlineEditor(shell, p.id, rowTag, colTag, url);
+          });
+        } else {
+          /* EMPTY cell — show edit pill */
+          const cell = document.createElement('div');
+          cell.className = 'matrix-cell is-empty';
+          cell.innerHTML = `
+            <button class="empty-cell-btn" data-testid="cell-add-${ri}-${ci}">
+              <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+              <span>+ link</span>
+            </button>`;
+          cell.addEventListener('click', (e) => {
+            e.preventDefault();
+            openInlineEditor(shell, p.id, rowTag, colTag, '');
+          });
+          cell.addEventListener('dblclick', (e) => {
+            e.stopPropagation(); e.preventDefault();
+            openInlineEditor(shell, p.id, rowTag, colTag, '');
+          });
+          shell.appendChild(cell);
+        }
+
+        td.appendChild(shell);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    lucide.createIcons();
+
+    const headerAll = $('#header-select-all-btn');
+    const headerClear = $('#header-clear-btn');
+    if (headerAll) headerAll.addEventListener('click', selectAllActive);
+    if (headerClear) headerClear.addEventListener('click', resetMatrix);
+
+    /* Render mobile accordion setelah tabel selesai */
+    renderMobileAccordion();
+  }
+
+  /* ------------ MOBILE ACCORDION RENDER ------------ */
+  function renderMobileAccordion() {
+    const acc = $('#mobile-accordion');
+    if (!acc) return;
+
+    const p = state.products.find(x => x.id === state.activeProductId);
+    if (!p || !p.dim1.tags.length || !p.dim2.tags.length) {
+      acc.classList.add('hidden');
+      return;
+    }
+    acc.classList.remove('hidden');
+
+    const sels = state.selections[p.id] || {};
+
+    // Simpan accordion yang sedang terbuka supaya tidak tertutup saat re-render
+    const openSections = new Set(
+      Array.from(acc.querySelectorAll('.macc-section.is-open'))
+        .map(s => s.dataset.colTag)
+    );
+    // Kalau belum ada yang terbuka, buka section pertama
+    const firstOpen = openSections.size === 0;
+
+    acc.innerHTML = '';
+
+    // Iterasi dim1 (Pelajaran) sebagai section accordion
+    p.dim1.tags.forEach((colTag, ci) => {
+      // Hitung berapa sel active dan terpilih di section ini
+      let activeCount   = 0;
+      let checkedCount  = 0;
+      p.dim2.tags.forEach(rowTag => {
+        const key = cellKey(rowTag, colTag);
+        const url = (p.cells || {})[key] || '';
+        if (isHttp(url)) {
+          activeCount++;
+          if (sels[key]) checkedCount++;
+        }
+      });
+
+      const isOpen = firstOpen ? ci === 0 : openSections.has(colTag);
+
+      const section = document.createElement('div');
+      section.className = 'macc-section' + (isOpen ? ' is-open' : '');
+      section.dataset.colTag = colTag;
+
+      // Header
+      const header = document.createElement('div');
+      header.className = 'macc-header';
+      header.innerHTML = `
+        <span class="macc-title">${esc(colTag)}</span>
+        ${checkedCount > 0
+          ? `<span class="macc-badge">${checkedCount} dipilih</span>`
+          : activeCount > 0
+            ? `<span class="macc-badge" style="background:rgb(var(--accent)/0.07);color:#64748b;border-color:#1e293b;">${activeCount} link</span>`
+            : `<span class="macc-badge" style="background:#0f172a;color:#475569;border-color:#1e293b;">kosong</span>`
+        }
+        <svg class="macc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      `;
+      header.addEventListener('click', () => {
+        section.classList.toggle('is-open');
+      });
+
+      // Body — satu row per Kelas (dim2)
+      const body = document.createElement('div');
+      body.className = 'macc-body';
+
+      p.dim2.tags.forEach((rowTag, ri) => {
+        const key    = cellKey(rowTag, colTag);
+        const url    = (p.cells || {})[key] || '';
+        const active = isHttp(url);
+        const checked = active && !!sels[key];
+
+        const row = document.createElement('div');
+        row.className = 'macc-row' +
+          (!active ? ' is-empty' : '') +
+          (checked ? ' is-checked' : '');
+
+        row.innerHTML = `
+          <span class="macc-dot" style="background:rgb(${p.accent})"></span>
+          <span class="macc-label">${esc(rowTag)}</span>
+          <span class="macc-chk">
+            ${checked
+              ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+              : active ? '' : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`
+            }
+          </span>
+        `;
+
+        if (active) {
+          row.addEventListener('click', () => {
+            const cellUidStr = 'chk_' + ri + '_' + ci + '_' + Math.floor(Math.random() * 1e6);
+            toggleCell(rowTag, colTag, ri, ci, cellUidStr);
+          });
+        }
+
+        body.appendChild(row);
+      });
+
+      section.appendChild(header);
+      section.appendChild(body);
+      acc.appendChild(section);
+    });
+  }
+
+  /* ------------ INLINE EDITOR ------------ */
+  function openInlineEditor(shell, productId, rowTag, colTag, currentUrl) {
+    /* Replace shell contents with input row */
+    const prev = shell.innerHTML;
+    shell.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'cell-input-row';
+    row.innerHTML = `
+      <input type="url" data-testid="cell-input" placeholder="https://drive.google.com/..." value="${esc(currentUrl)}" />
+      <button data-testid="cell-save" title="Save (Enter)"><i data-lucide="check" class="w-3.5 h-3.5"></i></button>
+      <button data-testid="cell-cancel" title="Cancel (Esc)" style="background:#0b1220;color:#94a3b8;border:1px solid #1e293b;"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    `;
+    shell.appendChild(row);
+    lucide.createIcons();
+
+    const input = row.querySelector('input');
+    const saveBtn = row.querySelector('[data-testid="cell-save"]');
+    const cancelBtn = row.querySelector('[data-testid="cell-cancel"]');
+    setTimeout(() => { input.focus(); input.select(); }, 30);
+
+    let committed = false;
+    const cancel = () => {
+      if (committed) return;
+      committed = true;
+      shell.innerHTML = prev;
+      lucide.createIcons();
+      /* Re-render whole matrix to rewire listeners cleanly */
+      renderMatrix();
+    };
+    const save = () => {
+      if (committed) return;
+      committed = true;
+      const v = input.value.trim();
+      const p = state.products.find(x => x.id === productId);
+      if (!p) return;
+      p.cells = p.cells || {};
+      const key = cellKey(rowTag, colTag);
+      if (v === '') {
+        if (p.cells[key]) {
+          delete p.cells[key];
+          if (state.selections[p.id]) delete state.selections[p.id][key];
+          log('warn', `URL removed · ${rowTag} × ${colTag}`);
+        }
+      } else if (!isHttp(v)) {
+        toast('URL must start with http:// or https://', 'warn');
+        log('err', `Invalid URL rejected · ${rowTag} × ${colTag}`);
+        committed = false;
+        return;
+      } else {
+        p.cells[key] = v;
+        log('ok', `URL saved · ${rowTag} × ${colTag} → ${v.length > 60 ? v.slice(0,57)+'…' : v}`);
+      }
+      saveState();
+      renderMatrix();
+      renderFooter();
+      renderForm();
+      renderProducts();
+    };
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); save(); }
+      else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+    });
+    input.addEventListener('blur', () => {
+      /* Defer to allow button clicks to fire first */
+      setTimeout(() => { if (!committed) save(); }, 120);
+    });
+    saveBtn.addEventListener('click', (e) => { e.preventDefault(); save(); });
+    cancelBtn.addEventListener('click', (e) => { e.preventDefault(); cancel(); });
+  }
+
+  /* ------------ SELECTION ------------ */
+  function toggleCell(rowTag, colTag, ri, ci, cellUidStr) {
+    const p = state.products.find(x => x.id === state.activeProductId);
+    if (!p) return;
+    const key = cellKey(rowTag, colTag);
+    const url = (p.cells || {})[key];
+    if (!isHttp(url)) return;
+    const sels = state.selections[p.id] = (state.selections[p.id] || {});
+    if (sels[key]) {
+      delete sels[key];
+      log('info', `Unselected · ${rowTag} × ${colTag}`);
+    } else {
+      sels[key] = { rowTag, colTag, url, uid: cellUidStr };
+      log('info', `Selected · ${rowTag} × ${colTag}`);
+    }
+    renderMatrix();
+    renderFooter();
+    renderForm();
+    renderProducts();
+  }
+
+  function selectAllActive() {
+    const p = state.products.find(x => x.id === state.activeProductId);
+    if (!p) return;
+    const sels = state.selections[p.id] = {};
+    let n = 0;
+    p.dim2.tags.forEach((rowTag, ri) => {
+      p.dim1.tags.forEach((colTag, ci) => {
+        const key = cellKey(rowTag, colTag);
+        const url = (p.cells || {})[key];
+        if (isHttp(url)) {
+          const cellUidStr = 'chk_' + ri + '_' + ci + '_' + Math.floor(Math.random() * 1000000);
+          sels[key] = { rowTag, colTag, url, uid: cellUidStr };
+          n++;
+        }
+      });
+    });
+    log('ok', `Selected all active cells (${n})`);
+    if (n === 0) toast('No URL-mapped cells yet. Add links first.', 'warn');
+    renderMatrix(); renderFooter(); renderForm(); renderProducts();
+  }
+
+  function resetMatrix() {
+    const p = state.products.find(x => x.id === state.activeProductId);
+    if (!p) return;
+    state.selections[p.id] = {};
+    log('warn', `Selections cleared for "${p.name}"`);
+    renderMatrix(); renderFooter(); renderForm(); renderProducts();
+  }
+
+  /* ------------ FOOTER ------------ */
+  function renderFooter() {
+    const p = state.products.find(x => x.id === state.activeProductId);
+    const selected = p ? Object.keys(state.selections[p.id] || {}).length : 0;
+    const total = p ? p.dim1.tags.length * p.dim2.tags.length : 0;
+    const mapped = p ? Object.values(p.cells || {}).filter(isHttp).length : 0;
+    const empty = total - mapped;
+    $('#footer-selected').textContent = selected;
+    $('#footer-mapped').textContent = mapped;
+    $('#footer-empty').textContent = empty;
+    $('#footer-schema').textContent = p ? `${p.dim2.tags.length}×${p.dim1.tags.length}` : '—';
+    const pct = mapped > 0 ? Math.min(100, Math.round((selected/mapped)*100)) : 0;
+    $('#footer-meter').style.width = pct + '%';
+    $('#footer-meter-text').textContent = pct + '%';
+  }
+
+  /* ------------ FORM / PAYLOAD ------------ */
+  function getCurrentPayload() {
+    const p = state.products.find(x => x.id === state.activeProductId);
+    const sels = p ? Object.values(state.selections[p.id] || {}) : [];
+    const items = sels.map(s => ({
+      [p ? p.dim2.title : 'row']: s.rowTag,
+      [p ? p.dim1.title : 'col']: s.colTag,
+      url: s.url,
+    }));
+    return {
+      product: p ? p.name : null,
+      productId: p ? p.id : null,
+      schema: p ? { rowDim: p.dim2.title, colDim: p.dim1.title } : null,
+      customer: {
+        email: $('#input-email').value.trim(),
+        name: ($('#input-name').value.trim() || 'Bapak/Ibu Guru'),
+      },
+      note: $('#input-note').value.trim(),
+      items,
+      meta: { count: items.length, timestamp: new Date().toISOString(), client: 'PenaDigitalStore/3.0' },
+    };
+  }
+
+  function syntaxJSON(obj) {
+    const s = JSON.stringify(obj, null, 2);
+    return s.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, (m) => {
+      let cls = 'j-num';
+      if (/^"/.test(m)) cls = /:$/.test(m) ? 'j-key' : 'j-str';
+      else if (/true|false/.test(m)) cls = 'j-bool';
+      else if (/null/.test(m)) cls = 'j-null';
+      return `<span class="${cls}">${esc(m)}</span>`;
+    }).replace(/[{}\[\],]/g, (m) => `<span class="j-punc">${m}</span>`);
+  }
+
+  function renderForm() {
+    const payload = getCurrentPayload();
+    $('#form-selected-count').textContent = payload.items.length;
+    const box = $('#selected-items');
+    if (!payload.items.length) {
+      box.innerHTML = `<div class="text-[11px] text-slate-600 px-2 py-2">No items selected yet.</div>`;
+    } else {
+      const rowDim = payload.schema?.rowDim || 'row';
+      const colDim = payload.schema?.colDim || 'col';
+      box.innerHTML = payload.items.map(it => `
+        <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md hover:bg-slate-900">
+          <div class="min-w-0">
+            <div class="text-xs text-slate-200 truncate"><span class="font-medium">${esc(it[rowDim])}</span> · ${esc(it[colDim])}</div>
+            <div class="text-[10px] text-slate-500 font-mono truncate">${esc(it.url)}</div>
+          </div>
+          <span class="prod-dot accent-bg"></span>
+        </div>`).join('');
+    }
+    $('#json-preview').innerHTML = syntaxJSON(payload);
+  }
+
+  /* ------------ DISPATCH ------------ */
+  async function dispatchOrder() {
+    if (!state.appsScriptUrl) {
+      toast('Apps Script URL not configured', 'warn');
+      log('warn', 'Dispatch aborted: Apps Script URL is empty');
+      openSettings();
+      return;
+    }
+    const payload = getCurrentPayload();
+    if (!isEmail(payload.customer.email)) {
+      $('#email-error').classList.remove('hidden');
+      toast('Invalid customer email', 'warn');
+      log('warn', 'Dispatch aborted: invalid email format');
+      return;
+    } else {
+      $('#email-error').classList.add('hidden');
+    }
+    if (!payload.items.length) {
+      toast('No items selected', 'warn');
+      log('warn', 'Dispatch aborted: no items selected');
+      return;
+    }
+    const btn = $('#dispatch-btn');
+    btn.disabled = true;
+    btn.classList.add('opacity-60');
+    setStatus('Dispatching', 'busy');
+    log('info', `Preparing payload · ${payload.items.length} items · ${payload.customer.email}`);
+    log('info', `Connection: open socket → ${state.appsScriptUrl}`);
+    try {
+      await fetch(state.appsScriptUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      log('ok', `Payload dispatched (no-cors opaque response)`);
+      log('ok', `Connection: closed cleanly`);
+      const histEntry = {
+        id: 'h_' + Date.now() + '_' + Math.floor(Math.random()*1e6),
+        time: nowFull(),
+        productName: payload.product || '—',
+        email: payload.customer.email,
+        name: payload.customer.name,
+        note: payload.note,
+        schema: payload.schema,
+        items: payload.items,
+      };
+      state.history.unshift(histEntry);
+      if (state.history.length > 200) state.history.length = 200;
+      saveState();
+      renderHistory();
+      toast('Order dispatched to spreadsheet queue', 'ok');
+      setStatus('Idle');
+      const p = state.products.find(x => x.id === state.activeProductId);
+      if (p) state.selections[p.id] = {};
+      renderMatrix(); renderFooter(); renderForm(); renderProducts();
+      /* On mobile show Riwayat tab to confirm dispatch */
+      if (isMobile()) switchTab('history');
+    } catch(err) {
+      log('err', `Dispatch failed: ${err.message || err}`);
+      toast('Dispatch failed: ' + (err.message || err), 'err');
+      setStatus('Error', 'err');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('opacity-60');
+    }
+  }
+
+  /* ------------ HISTORY ------------ */
+  function renderHistory() {
+    const host = $('#history-list');
+    if (!state.history.length) {
+      host.innerHTML = `<div class="text-center py-10 px-3">
+        <div class="w-12 h-12 rounded-2xl border border-slate-800 bg-slate-900 flex items-center justify-center mx-auto mb-3"><i data-lucide="inbox" class="w-5 h-5 text-slate-500"></i></div>
+        <div class="text-xs text-slate-500">No deliveries yet</div>
+        <div class="text-[11px] text-slate-600 mt-1">Dispatched orders appear here</div>
+      </div>`;
+      lucide.createIcons();
+      return;
+    }
+    host.innerHTML = state.history.map(h => `
+      <div class="hist-item rounded-xl border border-slate-800 bg-slate-950 p-3" data-testid="history-item">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-slate-100 truncate">${esc(h.productName)}</div>
+          <div class="text-[10px] text-slate-500 font-mono">${esc(h.time)}</div>
+        </div>
+        <div class="text-[11px] text-slate-400 font-mono truncate mt-0.5">${esc(h.email)} · ${esc(h.name)}</div>
+        <div class="text-[11px] text-slate-500 mt-1.5">${h.items.length} item${h.items.length>1?'s':''}</div>
+        ${h.note ? `<div class="text-[11px] text-slate-500 mt-1 italic truncate">"${esc(h.note)}"</div>` : ''}
+      </div>`).join('');
+    lucide.createIcons();
+  }
+
+  function clearHistory() {
+    if (!state.history.length) return;
+    state.history = [];
+    saveState();
+    renderHistory();
+    log('warn', 'Riwayat (history) cleared');
+    toast('History cleared', 'ok');
+  }
+
+  /* ------------ STATUS ------------ */
+  function setStatus(text, kind='idle') {
+    $('#status-text').textContent = text;
+    const dot = $('#status-dot').querySelector('.w-2');
+    dot.className = 'w-2 h-2 rounded-full ' + (
+      kind === 'busy' ? 'bg-amber-400 animate-pulse' :
+      kind === 'err'  ? 'bg-rose-400' :
+                        'bg-emerald-400'
+    );
+  }
+
+  /* ------------ SETTINGS MODAL ------------ */
+  function openSettings() {
+    $('#settings-url-input').value = state.appsScriptUrl || '';
+    const m = $('#modal-settings');
+    m.classList.remove('hidden'); m.classList.add('flex');
+    setTimeout(() => $('#settings-url-input').focus(), 50);
+  }
+  function closeSettings() {
+    const m = $('#modal-settings');
+    m.classList.add('hidden'); m.classList.remove('flex');
+  }
+  function saveSettings() {
+    const v = $('#settings-url-input').value.trim();
+    state.appsScriptUrl = v;
+    saveState();
+    $('#endpoint-preview').textContent = v ? (v.length > 36 ? v.slice(0,33)+'…' : v) : '— not configured —';
+    log('ok', `Apps Script endpoint saved`);
+    toast('Settings saved', 'ok');
+    closeSettings();
+  }
+
+  /* ------------ WIZARD (Tag chips) ------------ */
+  function renderChips(hostId, inputId, tagsKey) {
+    const host = $('#' + hostId);
+    const input = $('#' + inputId);
+    /* clear all existing chips */
+    Array.from(host.querySelectorAll('.chip')).forEach(c => c.remove());
+    const tags = state.wizardDraft[tagsKey];
+    tags.forEach((t, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = `<span>${esc(t)}</span><button data-idx="${idx}" title="Remove"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+      host.insertBefore(chip, input);
+      chip.querySelector('button').addEventListener('click', (e) => {
+        e.preventDefault();
+        state.wizardDraft[tagsKey].splice(idx, 1);
+        renderChips(hostId, inputId, tagsKey);
+        updateWizardPreview();
+      });
+    });
+    lucide.createIcons();
+  }
+  function addTagsFromInput(input, tagsKey, hostId, inputId) {
+    const raw = input.value;
+    const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (!parts.length) return;
+    parts.forEach(p => {
+      if (!state.wizardDraft[tagsKey].includes(p)) state.wizardDraft[tagsKey].push(p);
+    });
+    input.value = '';
+    renderChips(hostId, inputId, tagsKey);
+    updateWizardPreview();
+  }
+  function updateWizardPreview() {
+    const r = state.wizardDraft.dim2Tags.length;
+    const c = state.wizardDraft.dim1Tags.length;
+    $('#wizard-row-count').textContent = r;
+    $('#wizard-col-count').textContent = c;
+    $('#wizard-cell-count').textContent = r*c;
+  }
+
+  function openWizard(editId=null) {
+    $('#wizard-edit-id').value = editId || '';
+    $('#wizard-title').textContent = editId ? 'Edit Product · Matrix Wizard' : 'New Product · Matrix Wizard';
+    $('#wizard-delete-btn').classList.toggle('hidden', !editId);
+    if (editId) {
+      const p = state.products.find(x => x.id === editId);
+      if (p) {
+        $('#wizard-name-input').value = p.name;
+        $('#wizard-dim1-title').value = p.dim1.title;
+        $('#wizard-dim2-title').value = p.dim2.title;
+        state.wizardDraft.dim1Tags = [...p.dim1.tags];
+        state.wizardDraft.dim2Tags = [...p.dim2.tags];
+      }
+    } else {
+      $('#wizard-name-input').value = '';
+      $('#wizard-dim1-title').value = '';
+      $('#wizard-dim2-title').value = '';
+      state.wizardDraft.dim1Tags = [];
+      state.wizardDraft.dim2Tags = [];
+    }
+    $('#wizard-dim1-input').value = '';
+    $('#wizard-dim2-input').value = '';
+    renderChips('wizard-dim1-tags', 'wizard-dim1-input', 'dim1Tags');
+    renderChips('wizard-dim2-tags', 'wizard-dim2-input', 'dim2Tags');
+    updateWizardPreview();
+    const m = $('#modal-wizard');
+    m.classList.remove('hidden'); m.classList.add('flex');
+    setTimeout(() => $('#wizard-name-input').focus(), 50);
+  }
+  function closeWizard() {
+    const m = $('#modal-wizard');
+    m.classList.add('hidden'); m.classList.remove('flex');
+  }
+
+  function saveWizard() {
+    /* flush any pending tag in inputs */
+    const i1 = $('#wizard-dim1-input'); if (i1.value.trim()) addTagsFromInput(i1, 'dim1Tags', 'wizard-dim1-tags', 'wizard-dim1-input');
+    const i2 = $('#wizard-dim2-input'); if (i2.value.trim()) addTagsFromInput(i2, 'dim2Tags', 'wizard-dim2-tags', 'wizard-dim2-input');
+
+    const name = $('#wizard-name-input').value.trim();
+    const d1Title = $('#wizard-dim1-title').value.trim();
+    const d2Title = $('#wizard-dim2-title').value.trim();
+    const d1Tags = [...state.wizardDraft.dim1Tags];
+    const d2Tags = [...state.wizardDraft.dim2Tags];
+
+    if (!name)    { toast('Product name is required', 'warn'); return; }
+    if (!d1Title) { toast('Dimension 1 (columns) title required', 'warn'); return; }
+    if (!d2Title) { toast('Dimension 2 (rows) title required', 'warn'); return; }
+    if (!d1Tags.length) { toast('Add at least one column tag', 'warn'); return; }
+    if (!d2Tags.length) { toast('Add at least one row tag', 'warn'); return; }
+
+    const editId = $('#wizard-edit-id').value;
+    if (editId) {
+      const p = state.products.find(x => x.id === editId);
+      if (!p) return;
+      /* Preserve existing cells whose keys still exist in new schema */
+      const newCells = {};
+      const newRowSet = new Set(d2Tags);
+      const newColSet = new Set(d1Tags);
+      Object.entries(p.cells || {}).forEach(([k, v]) => {
+        const [r, c] = k.split(SEP);
+        if (newRowSet.has(r) && newColSet.has(c)) newCells[k] = v;
+      });
+      p.name = name;
+      p.dim1 = { title: d1Title, tags: d1Tags };
+      p.dim2 = { title: d2Title, tags: d2Tags };
+      p.cells = newCells;
+      log('ok', `Schema updated for "${name}" → ${d2Tags.length}×${d1Tags.length}`);
+    } else {
+      const accent = nextAccent();
+      const np = {
+        id: uid(), name, accent,
+        dim1: { title: d1Title, tags: d1Tags },
+        dim2: { title: d2Title, tags: d2Tags },
+        cells: {},
+      };
+      state.products.push(np);
+      state.activeProductId = np.id;
+      setAccent(np.accent);
+      log('ok', `Product "${name}" created · schema ${d2Tags.length}×${d1Tags.length} = ${d1Tags.length*d2Tags.length} empty cells`);
+    }
+    saveState();
+    renderProducts();
+    selectProduct(state.activeProductId);
+    closeWizard();
+    if (isMobile()) setMobileView('matrix');
+    toast('Product saved', 'ok');
+  }
+
+  function deleteFromWizard() {
+    const id = $('#wizard-edit-id').value;
+    if (!id) return;
+    const p = state.products.find(x => x.id === id);
+    if (!confirm(`Delete product "${p?.name || ''}" and all its mapped URLs?`)) return;
+    state.products = state.products.filter(x => x.id !== id);
+    delete state.selections[id];
+    if (state.activeProductId === id) {
+      state.activeProductId = state.products[0]?.id || null;
+      if (state.activeProductId) setAccent(state.products[0].accent);
+    }
+    saveState();
+    log('warn', `Product "${p?.name || ''}" deleted`);
+    toast('Product deleted', 'ok');
+    closeWizard();
+    renderProducts();
+    selectProduct(state.activeProductId);
+  }
+
+  /* ------------ TABS ------------ */
+  function switchTab(name) {
+    state.activeTab = name;
+    $$('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    $$('.tab-pane').forEach(p => p.classList.add('hidden'));
+    const pane = $('#tab-' + name);
+    if (pane) pane.classList.remove('hidden');
+    if (name === 'logs') { const term = $('#terminal'); term.scrollTop = term.scrollHeight; }
+  }
+
+  /* ------------ COPY ------------ */
+  async function copyPayload() {
+    const txt = JSON.stringify(getCurrentPayload(), null, 2);
+    try {
+      await navigator.clipboard.writeText(txt);
+      toast('Payload copied to clipboard', 'ok');
+      log('ok', 'JSON payload copied to clipboard');
+    } catch {
+      toast('Copy failed', 'err');
+    }
+  }
+
+  /* ------------ MOBILE VIEW SWITCHER ------------ */
+  const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
+  function setMobileView(view) {
+    if (!['products','matrix','panel'].includes(view)) view = 'matrix';
+    document.body.dataset.mview = view;
+    $$('#mobile-nav .mnav-btn').forEach(b => {
+      b.setAttribute('aria-current', b.dataset.mview === view ? 'page' : 'false');
+    });
+  }
+
+  /* ------------ EVENTS ------------ */
+  function wireEvents() {
+    /* Sidebar */
+    $('#add-product-btn').addEventListener('click', () => openWizard(null));
+    $('#empty-create-btn').addEventListener('click', () => openWizard(null));
+    $('#product-list').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('.edit-prod-btn');
+      if (editBtn) { e.stopPropagation(); openWizard(editBtn.dataset.id); return; }
+      const card = e.target.closest('.prod-card');
+      if (card) selectProduct(card.dataset.productId);
+    });
+    $('#open-settings-btn').addEventListener('click', openSettings);
+    $('#open-settings-top').addEventListener('click', openSettings);
+
+    /* Center */
+    $('#edit-schema-btn').addEventListener('click', () => {
+      if (state.activeProductId) openWizard(state.activeProductId);
+      else openWizard(null);
+    });
+    $('#select-all-btn').addEventListener('click', selectAllActive);
+    $('#reset-matrix-btn').addEventListener('click', resetMatrix);
+
+    /* Tabs */
+    $$('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    /* Form */
+    ['input-email','input-name','input-note'].forEach(id => {
+      $('#'+id).addEventListener('input', () => {
+        if (id === 'input-email') {
+          const v = $('#input-email').value.trim();
+          $('#email-error').classList.toggle('hidden', v === '' || isEmail(v));
+        }
+        renderForm();
+      });
+    });
+    $('#dispatch-btn').addEventListener('click', dispatchOrder);
+    $('#copy-payload-btn').addEventListener('click', copyPayload);
+
+    /* Logs / History */
+    $('#clear-logs-btn').addEventListener('click', () => {
+      state.logs = [];
+      $('#terminal').innerHTML = '';
+      log('warn', 'Terminal cleared');
+    });
+    $('#clear-history-btn').addEventListener('click', clearHistory);
+
+    /* Settings modal */
+    $('#close-settings-btn').addEventListener('click', closeSettings);
+    $('#settings-cancel').addEventListener('click', closeSettings);
+    $('#settings-save-btn').addEventListener('click', saveSettings);
+
+    /* Wizard modal */
+    $('#close-wizard-btn').addEventListener('click', closeWizard);
+    $('#wizard-cancel').addEventListener('click', closeWizard);
+    $('#wizard-save-btn').addEventListener('click', saveWizard);
+    $('#wizard-delete-btn').addEventListener('click', deleteFromWizard);
+
+    /* Tag chip inputs */
+    const wire = (hostId, inputId, tagsKey) => {
+      const input = $('#' + inputId);
+      const host = $('#' + hostId);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ',') {
+          e.preventDefault();
+          addTagsFromInput(input, tagsKey, hostId, inputId);
+        } else if (e.key === 'Backspace' && input.value === '' && state.wizardDraft[tagsKey].length) {
+          state.wizardDraft[tagsKey].pop();
+          renderChips(hostId, inputId, tagsKey);
+          updateWizardPreview();
+        }
+      });
+      input.addEventListener('paste', (e) => {
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        if (text && text.includes(',')) {
+          e.preventDefault();
+          input.value = text;
+          addTagsFromInput(input, tagsKey, hostId, inputId);
+        }
+      });
+      input.addEventListener('blur', () => {
+        if (input.value.trim()) addTagsFromInput(input, tagsKey, hostId, inputId);
+      });
+      host.addEventListener('click', (e) => { if (e.target === host) input.focus(); });
+    };
+    wire('wizard-dim1-tags', 'wizard-dim1-input', 'dim1Tags');
+    wire('wizard-dim2-tags', 'wizard-dim2-input', 'dim2Tags');
+
+    /* Mobile bottom nav */
+    $$('#mobile-nav .mnav-btn').forEach(b => b.addEventListener('click', () => setMobileView(b.dataset.mview)));
+
+    /* Auto-switch to matrix view when picking a product on mobile */
+    $('#product-list').addEventListener('click', (e) => {
+      const card = e.target.closest('.prod-card');
+      if (card && !e.target.closest('.edit-prod-btn') && isMobile()) {
+        setMobileView('matrix');
+      }
+    });
+
+    /* Keyboard */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeSettings(); closeWizard(); }
+    });
+
+    /* Click outside modals */
+    [['#modal-settings', closeSettings], ['#modal-wizard', closeWizard]].forEach(([sel, fn]) => {
+      $(sel).addEventListener('click', (e) => { if (e.target === $(sel)) fn(); });
+    });
+  }
+
+  /* ------------ INIT ------------ */
+  function init() {
+    loadState();
+    seedIfEmpty();
+    const ap = state.products.find(p => p.id === state.activeProductId) || state.products[0];
+    if (ap) { state.activeProductId = ap.id; setAccent(ap.accent); }
+    $('#endpoint-preview').textContent = state.appsScriptUrl ? (state.appsScriptUrl.length > 36 ? state.appsScriptUrl.slice(0,33)+'…' : state.appsScriptUrl) : '— not configured —';
+
+    /* Selections fresh per session */
+    state.selections = {};
+
+    wireEvents();
+    renderProducts();
+    selectProduct(state.activeProductId);
+    renderHistory();
+    renderForm();
+    renderFooter();
+    switchTab('form');
+    log('ok', 'Pena Digital Store v3.0 ready · All-Local engine');
+    log('info', `Boot · ${state.products.length} product(s) · ${state.history.length} history entries`);
+    if (!state.appsScriptUrl) log('warn', 'Apps Script endpoint not configured. Open Settings to set it.');
+    lucide.createIcons();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
